@@ -13,6 +13,7 @@ import { EmailMessage } from 'cloudflare:email';
 import type { Env } from './index';
 import { emailList } from './auth';
 import { error, json, respond } from './http';
+import { INVEST_PREFIX as P, getJson, putJson } from './store';
 import type { InvestData, TaxRules } from '../src/lib/invest/types';
 import {
   parsePriceSource, yahooChartUrl, parseYahooChart, mergePrices, latestPrice, emptyPricesYear,
@@ -28,7 +29,6 @@ import {
 } from '../src/lib/invest/alerts';
 import { reinvestReminders } from '../src/lib/invest/calendar';
 
-const P = 'invest/';
 const SETTINGS_KEY = `${P}alerts.json`;
 const STATE_KEY = `${P}alerts-state.json`;
 const INDEX_KEY = `${P}history/index.json`;
@@ -51,13 +51,6 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 200);
 
-async function getJson<T>(env: Env, key: string): Promise<T | null> {
-  const obj = await env.VAULT.get(key);
-  if (!obj) return null;
-  try { return JSON.parse(await obj.text()) as T; } catch { return null; }
-}
-const putJson = (env: Env, key: string, value: unknown) =>
-  env.VAULT.put(key, JSON.stringify(value), { httpMetadata: { contentType: 'application/json' } });
 
 // ───────────── Long history (one-off per instrument) ─────────────
 

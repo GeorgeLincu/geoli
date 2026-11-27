@@ -11,7 +11,7 @@ interface Props {
 }
 const { title, active } = Astro.props;
 
-// Navigation in four groups (what I have · plans · reports). Wide screens: one row with dividers;
+// Navigation in groups (now · what I have · plans · reports · data). Wide screens: one row with dividers;
 // phones: a <details> menu (no JS) with the current page in the summary.
 const NAV_GROUPS = [
   { label: 'Acum', items: [
@@ -31,6 +31,9 @@ const NAV_GROUPS = [
   { label: 'Rapoarte', items: [
     { key: 'rapoarte',   label: 'Rapoarte',   href: '/vault/invest/rapoarte/' },
     { key: 'taxe',       label: 'Taxe',       href: '/vault/invest/taxe/' },
+  ] },
+  { label: 'Date', items: [
+    { key: 'date',       label: 'Date și copii', href: '/vault/invest/date/' },
   ] },
 ];
 const current = NAV_GROUPS.flatMap(g => g.items).find(i => i.key === active);

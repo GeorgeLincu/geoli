@@ -2,6 +2,7 @@
 //
 //   /vault/invest/*            pages built by Astro (dist/vault/invest/), served only after the owner check
 //   /vault/api/invest/<doc>    GET / PUT one JSON document in R2: invest/<doc>.json  (doc = data | tax-rules | ips)
+//   /vault/api/invest/market/*, alerts/*, snapshots/*, backup/*   see market.ts, alerts.ts, snapshots.ts, backup.ts
 //
 // Everyone else (other admins, editors) gets the same 404 as an unknown path.
 // R2 keys under invest/ are hidden from the Files view (see index.ts).
@@ -14,8 +15,10 @@ import { emptyDoc } from '../src/lib/invest/types';
 import { handleMarketApi } from './market';
 import { handleAlertsApi } from './alerts';
 import { handleSnapshotsApi } from './snapshots';
+import { handleBackupApi } from './backup';
+import { INVEST_PREFIX, pruneOldest } from './store';
 
-export const INVEST_PREFIX = 'invest/';
+export { INVEST_PREFIX };
 const BACKUPS_KEPT = 50;
 
 const INVEST_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
@@ -37,6 +40,9 @@ export async function handleInvest(request: Request, env: Env, url: URL, user: U
   }
   if (path === '/vault/api/invest/snapshots' || path.startsWith('/vault/api/invest/snapshots/')) {
     return handleSnapshotsApi(request, env, path.slice('/vault/api/invest/snapshots'.length).replace(/^\//, ''));
+  }
+  if (path === '/vault/api/invest/backup' || path.startsWith('/vault/api/invest/backup/')) {
+    return handleBackupApi(request, env, path.slice('/vault/api/invest/backup'.length).replace(/^\//, ''), url);
   }
   if (path.startsWith('/vault/api/invest/')) return handleApi(request, env, path.slice('/vault/api/invest/'.length));
 
@@ -122,16 +128,5 @@ async function backup(env: Env, name: string, body: string) {
   const prefix = `${INVEST_PREFIX}backups/${name}/`;
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   await env.VAULT.put(`${prefix}${stamp}.json`, body, { httpMetadata: { contentType: 'application/json' } });
-
-  const keys: string[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await env.VAULT.list({ prefix, cursor });
-    keys.push(...page.objects.map(o => o.key));
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
-  if (keys.length > BACKUPS_KEPT) {
-    keys.sort(); // ISO timestamps sort chronologically
-    await env.VAULT.delete(keys.slice(0, keys.length - BACKUPS_KEPT));
-  }
+  await pruneOldest(env, prefix, BACKUPS_KEPT);
 }

@@ -11,6 +11,7 @@
 // Nothing personal (no quantities, no account data, no e-mail) ever leaves the Worker.
 import type { Env } from './index';
 import { error, json } from './http';
+import { INVEST_PREFIX, getJson, putJson } from './store';
 import type { InvestData } from '../src/lib/invest/types';
 import {
   MARKET_VERSION, BNR_DAILY_URL, bnrYearUrl, parseBnrXml, mergeFxDays, latestFx, emptyStatus,
@@ -19,8 +20,6 @@ import {
   type FxYear, type PricesYear, type MarketStatus, type OverrideInput,
 } from '../src/lib/invest/market';
 
-// Same prefix as INVEST_PREFIX in invest.ts (not imported, to avoid a circular import)
-const INVEST_PREFIX = 'invest/';
 const FX_KEY = (y: number) => `${INVEST_PREFIX}fx/${y}.json`;
 const PRICES_KEY = (y: number) => `${INVEST_PREFIX}prices/${y}.json`;
 const STATUS_KEY = `${INVEST_PREFIX}market-status.json`;
@@ -39,14 +38,6 @@ const UA = 'Mozilla/5.0';
 const today = () => new Date().toISOString().slice(0, 10);
 
 // ───────────── R2 helpers ─────────────
-
-async function getJson<T>(env: Env, key: string): Promise<T | null> {
-  const obj = await env.VAULT.get(key);
-  if (!obj) return null;
-  try { return JSON.parse(await obj.text()) as T; } catch { return null; }
-}
-const putJson = (env: Env, key: string, value: unknown) =>
-  env.VAULT.put(key, JSON.stringify(value), { httpMetadata: { contentType: 'application/json' } });
 
 async function loadYears<T extends { year: number }>(env: Env, keyFn: (y: number) => string, years: number[]) {
   const map = new Map<number, T>();

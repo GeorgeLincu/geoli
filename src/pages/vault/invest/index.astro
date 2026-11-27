@@ -4,6 +4,7 @@ import '../../../styles/invest-market.css';
 import '../../../styles/invest-ips.css';
 import '../../../styles/invest-calendar.css';
 import '../../../styles/invest-reports.css';
+import { SHOCK_KEYS, SHOCK_LABEL } from '../../../lib/invest/stress';
 ---
 <Invest title="Panou" active="panou">
   <div class="rp-head">
@@ -36,6 +37,36 @@ import '../../../styles/invest-reports.css';
     <h2 id="dbAlertsTitle" class="inv-h2">De verificat</h2>
     <p class="inv-muted" id="dbAlertsState">Se verifică…</p>
     <ul class="db-alerts" id="dbAlerts"></ul>
+  </section>
+
+  <section class="inv-card" aria-labelledby="stTitle" id="stressCard">
+    <h2 id="stTitle" class="inv-h2">Test de stres</h2>
+    <p class="inv-muted">Ce s-ar vedea mâine dacă prețurile ar scădea brusc azi. Doar aritmetică pe valorile de azi, nu o prognoză. Numerarul, titlurile de stat și datoriile rămân la valoarea nominală.</p>
+    <div class="st-controls">
+      <div class="plan-seg" role="group" aria-label="Scădere rapidă a acțiunilor">
+        <button class="plan-seg__btn" type="button" data-st-preset="0.2" aria-pressed="false">Acțiuni −20 %</button>
+        <button class="plan-seg__btn" type="button" data-st-preset="0.4" aria-pressed="false">Acțiuni −40 %</button>
+      </div>
+      <details class="db-more st-more">
+        <summary>Scăderi pe fiecare clasă</summary>
+        <div class="st-fields">
+          {SHOCK_KEYS.map(k => (
+            <label class="st-field">{SHOCK_LABEL[k]} <span class="st-input"><span aria-hidden="true">−</span><input type="number" class="inv-plain" id={`st-${k}`} min="0" max="100" step="1" inputmode="decimal" aria-label={`Scădere ${SHOCK_LABEL[k]} în procente`} /> %</span></label>
+          ))}
+        </div>
+        <button class="inv-btn" type="button" id="stReset">Revino la −20 % pe acțiuni</button>
+      </details>
+    </div>
+    <dl class="kpis st-kpis" id="stKpis"></dl>
+    <p class="inv-muted" id="stState">Se calculează…</p>
+    <p class="st-ips" id="stIps" hidden></p>
+    <details class="db-more">
+      <summary>Pe clase de active</summary>
+      <table class="rp-table" id="stTable" hidden>
+        <thead><tr><th scope="col">Clasă</th><th scope="col" class="num">Acum</th><th scope="col" class="num">Scădere</th><th scope="col" class="num">După</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </details>
   </section>
 
   <section class="inv-card" aria-labelledby="dbNwTitle">
@@ -101,6 +132,7 @@ import '../../../styles/invest-reports.css';
     </dl>
     <p class="inv-muted" id="storeState">Se încarcă…</p>
     <button class="inv-btn inv-btn--primary" id="initBtn" type="button" hidden>Creează fișierul de date (gol)</button>
+    <p><a href="/vault/invest/date/">Export, restaurare și copii de siguranță →</a></p>
   </section>
 </Invest>
 

@@ -1,0 +1,15 @@
+/* /vault/invest/date/ — export, restore, backups (Phase 8) */
+.bk-opts { border: 0; display: flex; flex-direction: column; gap: 0.6rem; margin: 0.75rem 0 1rem; }
+.bk-opts legend { font-weight: 600; margin-bottom: 0.4rem; }
+.bk-check { display: block; }
+.bk-check input { margin-right: 0.4rem; }
+.bk-file { display: flex; flex-direction: column; gap: 0.35rem; max-width: 32rem; margin-bottom: 0.5rem; }
+.bk-preview { border: 1px solid var(--border-h); }
+.bk-preview:focus { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.bk-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.bk-status { font-weight: 600; }
+.bk-status--changed, .bk-status--new { color: var(--warn-text); }
+.bk-status--invalid { color: var(--inv-neg); }
+.bk-status--same, .bk-status--skipped { color: var(--text-muted); font-weight: 400; }
+.bk-problems { white-space: normal; color: var(--inv-neg); font-size: 0.82rem; }
+#bkPrevTable td { white-space: normal; }

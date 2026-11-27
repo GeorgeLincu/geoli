@@ -8,6 +8,7 @@
 // page) and saved here; the Worker only validates and stores them.
 import type { Env } from './index';
 import { error, json } from './http';
+import { pruneOldest } from './store';
 import { validateSnapshot, MAX_SNAPSHOT_BYTES } from '../src/lib/invest/validate';
 import { snapshotKey, SNAPSHOT_PREFIX } from '../src/lib/invest/snapshots';
 import type { YearSnapshot } from '../src/lib/invest/types';
@@ -87,7 +88,5 @@ export async function handleSnapshotsApi(request: Request, env: Env, sub: string
 async function backup(env: Env, year: number, body: string) {
   const prefix = `invest/backups/snapshots/${year}/`;
   await env.VAULT.put(`${prefix}${new Date().toISOString().replace(/[:.]/g, '-')}.json`, body, { httpMetadata: { contentType: 'application/json' } });
-  const page = await env.VAULT.list({ prefix });
-  const keys = page.objects.map(o => o.key).sort();
-  if (keys.length > BACKUPS_KEPT) await env.VAULT.delete(keys.slice(0, keys.length - BACKUPS_KEPT));
+  await pruneOldest(env, prefix, BACKUPS_KEPT);
 }

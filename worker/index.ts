@@ -18,7 +18,7 @@ import { createShareToken, verifyShareToken, MAX_SHARE_HOURS } from './share';
 import { APP_HTML, APP_CSS, APP_JS, pageHtml } from './ui';
 import { listPosts, getPost, savePost, deletePost, validate, HttpError } from './posts';
 import { handleContact } from './contact';
-import { baseHeaders, APP_CSP, respond, json, error, html } from './http';
+import { baseHeaders, respond, json, error, html } from './http';
 import { isInvestPath, handleInvest, INVEST_PREFIX } from './invest';
 import { runMarketUpdate } from './market';
 import { runHistoryBackfill, runAlerts, cronHistoryBudget } from './alerts';
