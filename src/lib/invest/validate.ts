@@ -207,7 +207,7 @@ const ipsRules = record({
   emergencyFund: [record({ months: [range(0, 120), true], monthlyExpenses: [range(0, 1e9), true], accountIds: [list(id, 100), true] }), false],
   contribution: [record({ amount: [range(0, 1e9), true], day: [range(1, 31, true), true], graceDays: [range(0, 31, true), false] }), false],
   reviewMonth: [range(1, 12, true), false],
-  taxReturn: [record({ month: [range(1, 12, true), true], day: [range(1, 31, true), true], remindDaysBefore: [range(0, 366, true), false] }), false],
+  taxReturn: [record({ month: [range(1, 12, true), false], day: [range(1, 31, true), false], remindDaysBefore: [range(0, 366, true), false] }), false],
   crash: [record({
     referenceInstrumentId: [id, false],
     rules: [list(record({ id: [id, true], dropPct: [range(0, 1), true], action: [str(1000), false], extraAmount: [range(0, 1e9), false] }), 50), true],

@@ -121,6 +121,40 @@ export function duDeadline(set: TaxRuleSet, incomeYear: number): string {
   return `${incomeYear + 1}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
+/** Legal default when no rule set exists yet (CF art. 122 alin. (3), same as tax-ro-defaults.ts). */
+export const DEFAULT_DU = { month: 5, day: 25 } as const;
+
+export interface DuDeadline {
+  /** ISO date of the next deadline (today or later) */
+  date: string;
+  /** Income year the declaration covers */
+  incomeYear: number;
+  /** Where the month/day came from: the Taxe page (tax-rules.json), an old IPS entry, or the legal default */
+  source: 'tax-rules' | 'ips' | 'default';
+}
+
+/**
+ * The single source of truth for the Declarația Unică deadline, used by the Taxe page, the IPS alert, the dashboard
+ * and the e-mail reminder. Order: the rule set of the income year in tax-rules.json → `legacy` month/day (old IPS
+ * versions stored their own deadline) → the legal default 25 May. Returns the next deadline on or after `today`.
+ */
+export function nextDuDeadline(rules: TaxRules | null | undefined, today: string, legacy?: { month?: number; day?: number } | null): DuDeadline {
+  const year = Number(today.slice(0, 4));
+  const hasRules = !!rules?.years?.length;
+  const lm = Number(legacy?.month), ld = Number(legacy?.day);
+  const legacyOk = Number.isInteger(lm) && lm >= 1 && lm <= 12 && Number.isInteger(ld) && ld >= 1 && ld <= 31;
+  const source: DuDeadline['source'] = hasRules ? 'tax-rules' : legacyOk ? 'ips' : 'default';
+  const on = (incomeYear: number) => {
+    if (hasRules) return duDeadline(rulesFor(rules, incomeYear)!.set, incomeYear);
+    const m = legacyOk ? lm : DEFAULT_DU.month;
+    const d = legacyOk ? ld : DEFAULT_DU.day;
+    const last = new Date(Date.UTC(incomeYear + 1, m, 0)).getUTCDate();
+    return `${incomeYear + 1}-${String(m).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+  };
+  const prev = on(year - 1);
+  return prev >= today ? { date: prev, incomeYear: year - 1, source } : { date: on(year), incomeYear: year, source };
+}
+
 /** New year entry copied from an earlier one: same values, nothing confirmed. */
 export function copyRuleSet(from: TaxRuleSet, year: number): TaxRuleSet {
   const params: Record<string, TaxParam> = {};

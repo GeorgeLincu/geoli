@@ -3,6 +3,7 @@
 import { loadDoc, saveDoc, loadMarket, type Loaded } from './api';
 import { mountChart, axisStyle } from './charts';
 import { toast } from './common';
+import { h, todayIso, fmtDate, type Child } from './dom';
 import { validateDoc } from '../../lib/invest/validate';
 import { emptyData, emptyTaxRules, type InvestData, type TaxRules, type TaxRuleSet, type TaxParam, type AccountType, type Currency } from '../../lib/invest/types';
 import { computeLedger, type Ledger } from '../../lib/invest/ledger';
@@ -21,24 +22,11 @@ import { proposedRuleSet, RESEARCHED_YEARS } from '../../lib/invest/tax-ro-defau
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll(sel)] as T[];
 
-type Child = Node | string | number | null | undefined | false;
-function h(tag: string, attrs: Record<string, string | boolean | undefined> = {}, ...children: Child[]): HTMLElement {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === undefined || v === false) continue;
-    if (k === 'class') e.className = String(v);
-    else e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children) if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : String(c));
-  return e;
-}
 const nf = (min: number, max: number) => new Intl.NumberFormat('ro-RO', { minimumFractionDigits: min, maximumFractionDigits: max });
 const NF2 = nf(2, 2), NF0 = nf(0, 0), NF4 = nf(4, 4), NFQ = nf(0, 6), NF1 = nf(0, 2);
 const lei = (n: number | null | undefined) => (n === null || n === undefined || !Number.isFinite(n) ? '—' : `${NF2.format(n)} lei`);
 const lei0 = (n: number | null | undefined) => (n === null || n === undefined || !Number.isFinite(n) ? '—' : `${NF0.format(n)} lei`);
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? '—' : `${NF1.format(n * 100)}%`);
-const fmtDate = (iso: string) => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
-const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 function parseNum(s: string): number | undefined {

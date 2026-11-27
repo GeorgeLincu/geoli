@@ -7,7 +7,8 @@
 //
 // Privacy: e-mails carry instrument names and percentages; money (prices, planned extra amounts, bond values)
 // only when settings.email.includeAmounts is on. They go only to the owner address configured in the Worker.
-import type { Currency, Transaction } from './types';
+import type { Currency, Transaction, TaxRules } from './types';
+import { nextDuDeadline, type DuDeadline } from './tax-ro';
 import { normalizeLevels, nextAlertLevel, latestIpsVersion, type DipLevel, type IpsLevels } from './drawdown';
 import type { ReinvestReminder } from './calendar';
 
@@ -29,7 +30,7 @@ export interface AlertSettings {
     useIps: boolean;
   };
   stale: { enabled: boolean; days: number };
-  /** Declarația unică reminder. date '' = use the deadline from the IPS (rules.taxReturn), if any */
+  /** Declarația unică reminder. The deadline comes from the Taxe page (tax-rules.json); `date` is legacy, ignored */
   du: { enabled: boolean; date: string; daysBefore: number[] };
   maturities: { enabled: boolean; daysAhead: number };
 }
@@ -155,22 +156,18 @@ export function levelsForInstrument(settings: AlertSettings, ips: IpsLevels | nu
   return { levels: settings.drawdown.levels, source: 'settings' };
 }
 
-/** Next Declarația unică deadline (today or later) from the IPS `rules.taxReturn` {month, day}; null when not set. */
-export function ipsTaxDeadline(ips: unknown, today: string): string | null {
+/** Deadline month/day an older IPS version stored itself (rules.taxReturn); only a fallback now. */
+export function ipsLegacyTaxReturn(ips: unknown): { month?: number; day?: number } | null {
   const t = (latestIpsVersion(ips)?.rules as { taxReturn?: { month?: unknown; day?: unknown } } | undefined)?.taxReturn;
-  const m = Number(t?.month), d = Number(t?.day);
-  if (!Number.isInteger(m) || m < 1 || m > 12 || !Number.isInteger(d) || d < 1 || d > 31) return null;
-  const on = (y: number) => {
-    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    return `${y}-${String(m).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
-  };
-  const y = Number(today.slice(0, 4));
-  return on(y) >= today ? on(y) : on(y + 1);
+  return t ? { month: Number(t.month), day: Number(t.day) } : null;
 }
 
-/** The deadline the reminder uses: George's date on the page, else the IPS one. */
-export const effectiveDuDate = (settings: AlertSettings, ipsDeadline: string | null) =>
-  (isDate(settings.du.date) ? settings.du.date : ipsDeadline) ?? '';
+/**
+ * The Declarația unică deadline the reminder uses: always the one from the Taxe page (tax-rules.json), see
+ * nextDuDeadline() in tax-ro.ts. `settings.du.date` is kept in old files but no longer read.
+ */
+export const alertDuDeadline = (taxRules: TaxRules | null | undefined, ips: unknown, today: string): DuDeadline =>
+  nextDuDeadline(taxRules, today, ipsLegacyTaxReturn(ips));
 
 // ───────────── Holdings ─────────────
 
@@ -219,8 +216,8 @@ export interface AlertInput {
   instruments: AlertInstrument[];
   /** IPS crash rules (reference instrument only); null = none */
   ips: IpsLevels | null;
-  /** Deadline from the IPS, used when settings.du.date is empty */
-  ipsTaxDeadline?: string | null;
+  /** Declarația unică deadline (alertDuDeadline) */
+  duDeadline?: string | null;
   /** Absolute link to the page, e.g. https://geoli.eu/vault/invest/oportunitati/ */
   pageUrl: string;
   /** "De reinvestit" reminders George opted into on the income calendar (each with its own days before) */
@@ -305,7 +302,7 @@ export function planAlerts(input: AlertInput): AlertPlan {
   }
 
   // Declarația unică
-  const duDate = effectiveDuDate(settings, input.ipsTaxDeadline ?? null);
+  const duDate = input.duDeadline ?? '';
   if (settings.du.enabled && isDate(duDate)) {
     const left = daysBetween(today, duDate);
     const offsets = [...settings.du.daysBefore].sort((a, b) => a - b);

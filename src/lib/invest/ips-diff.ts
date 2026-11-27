@@ -63,7 +63,7 @@ export function rulesToLines(rules: IpsRules | undefined, names: { account?: (id
   if (rules.reviewMonth) lines.push(`Revizuire anuală: ${monthName(rules.reviewMonth)}`);
   if (rules.taxReturn) {
     const t = rules.taxReturn;
-    lines.push(`Termen Declarația Unică: ${t.day} ${monthName(t.month)}, reamintire cu ${t.remindDaysBefore ?? 30} zile înainte`);
+    lines.push(`Declarația Unică: reamintire cu ${t.remindDaysBefore ?? 30} zile înainte${t.month && t.day ? ` (termen notat în IPS: ${t.day} ${monthName(t.month)})` : ''}`);
   }
   if (rules.crash) {
     lines.push(`Reguli la căderi, măsurate pe: ${rules.crash.referenceInstrumentId ? inst(rules.crash.referenceInstrumentId) : '—'}`);

@@ -93,10 +93,8 @@ import '../../../styles/invest-drawdown.css';
       <fieldset class="al-set">
         <legend>Declarația unică</legend>
         <label class="al-check"><input type="checkbox" name="duEnabled" /> Amintește-mi termenul</label>
-        <label class="al-field">Termen <input type="date" name="duDate" /></label>
         <label class="al-field">Cu câte zile înainte <input type="text" name="duBefore" inputmode="numeric" placeholder="30, 7, 1" /></label>
-        <p class="plan-hint">Trece tu data termenului din anul respectiv (de pe anaf.ro); nu e completată automat.</p>
-        <p class="plan-hint" id="duIps" hidden></p>
+        <p class="plan-hint" id="duIps">Termenul se ia din pagina <a href="/vault/invest/taxe/">Taxe</a> (secțiunea „Termen”).</p>
       </fieldset>
 
       <fieldset class="al-set">

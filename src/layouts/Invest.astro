@@ -46,12 +46,14 @@ const current = NAV_GROUPS.flatMap(g => g.items).find(i => i.key === active);
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
   <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
   <script is:inline src="/theme-init.js"></script>
+  <script is:inline src="/invest-init.js"></script>
 </head>
 <body class="inv">
   <header class="inv-top">
     <a href="/vault/invest/" class="inv-logo">GeoLi<span>.</span> <small>Investiții</small></a>
     <span class="inv-spacer"></span>
     <a class="inv-btn inv-btn--ghost" href="/vault/">Vault</a>
+    <button class="inv-btn inv-btn--ghost" id="discreetToggle" type="button" aria-pressed="false" title="Ascunde sumele de pe ecran (ține minte pe acest dispozitiv)">Discret</button>
     <button class="inv-btn inv-btn--ghost" id="themeToggle" type="button" aria-label="Schimbă tema" title="Schimbă tema">Temă</button>
     <a class="inv-btn inv-btn--ghost" href="/cdn-cgi/access/logout">Ieșire</a>
   </header>

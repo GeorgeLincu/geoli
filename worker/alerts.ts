@@ -13,7 +13,7 @@ import { EmailMessage } from 'cloudflare:email';
 import type { Env } from './index';
 import { emailList } from './auth';
 import { error, json, respond } from './http';
-import type { InvestData } from '../src/lib/invest/types';
+import type { InvestData, TaxRules } from '../src/lib/invest/types';
 import {
   parsePriceSource, yahooChartUrl, parseYahooChart, mergePrices, latestPrice, emptyPricesYear,
   type PricesYear, type PriceSeries,
@@ -23,7 +23,7 @@ import {
   drawdownStats, ipsDipLevels, type HistoryDoc, type HistoryIndex, type Point,
 } from '../src/lib/invest/drawdown';
 import {
-  withDefaults, validateAlertSettings, emptyAlertState, ipsTaxDeadline, effectiveDuDate, heldQuantities, planAlerts, composeEmail,
+  withDefaults, validateAlertSettings, emptyAlertState, alertDuDeadline, heldQuantities, planAlerts, composeEmail,
   logSend, testWaitMs, recordTest, rawEmail, type AlertState, type AlertInstrument,
 } from '../src/lib/invest/alerts';
 import { reinvestReminders } from '../src/lib/invest/calendar';
@@ -36,6 +36,7 @@ const HISTORY_KEY = (id: string) => `${P}history/${id}.json`;
 const PRICES_KEY = (y: number) => `${P}prices/${y}.json`;
 const DATA_KEY = `${P}data.json`;
 const IPS_KEY = `${P}ips.json`;
+const TAX_KEY = `${P}tax-rules.json`;
 
 const SITE = 'https://geoli.eu';
 export const PAGE_PATH = '/vault/invest/oportunitati/';
@@ -165,8 +166,8 @@ async function send(env: Env, subject: string, text: string) {
 /** Builds the per-instrument inputs for planAlerts from the stored data (no big history files parsed). */
 async function alertInputs(env: Env, today: string) {
   const y = Number(today.slice(0, 4));
-  const [data, ips, index, p0, p1] = await Promise.all([
-    getJson<InvestData>(env, DATA_KEY), getJson<unknown>(env, IPS_KEY), getJson<HistoryIndex>(env, INDEX_KEY),
+  const [data, ips, tax, index, p0, p1] = await Promise.all([
+    getJson<InvestData>(env, DATA_KEY), getJson<unknown>(env, IPS_KEY), getJson<TaxRules>(env, TAX_KEY), getJson<HistoryIndex>(env, INDEX_KEY),
     getJson<PricesYear>(env, PRICES_KEY(y - 1)), getJson<PricesYear>(env, PRICES_KEY(y)),
   ]);
   const docs = [p0, p1].filter((d): d is PricesYear => !!d);
@@ -188,7 +189,7 @@ async function alertInputs(env: Env, today: string) {
     };
   });
   return {
-    instruments, ips: ipsDipLevels(ips), ipsDeadline: ipsTaxDeadline(ips, today),
+    instruments, ips: ipsDipLevels(ips), duDeadline: alertDuDeadline(tax, ips, today).date,
     reinvest: data ? reinvestReminders(data, today) : [],
   };
 }
@@ -199,9 +200,9 @@ export async function runAlerts(env: Env) {
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
   const state = (await getJson<AlertState>(env, STATE_KEY)) ?? emptyAlertState();
-  const { instruments, ips, ipsDeadline, reinvest } = await alertInputs(env, today);
+  const { instruments, ips, duDeadline, reinvest } = await alertInputs(env, today);
   const plan = planAlerts({
-    today, now, settings, state, instruments, ips, ipsTaxDeadline: ipsDeadline, pageUrl: SITE + PAGE_PATH,
+    today, now, settings, state, instruments, ips, duDeadline, pageUrl: SITE + PAGE_PATH,
     reinvest, calendarUrl: SITE + CALENDAR_PATH,
   });
   if (!plan.items.length) { await putJson(env, STATE_KEY, plan.state); return { sent: false, reason: 'nothing new' }; }
@@ -223,17 +224,17 @@ export async function handleAlertsApi(request: Request, env: Env, sub: string, o
   const method = request.method;
 
   if (sub === '' && method === 'GET') {
-    const [raw, state, index, ips] = await Promise.all([
+    const [raw, state, index, ips, tax] = await Promise.all([
       getJson(env, SETTINGS_KEY), getJson<AlertState>(env, STATE_KEY), getJson<HistoryIndex>(env, INDEX_KEY), getJson(env, IPS_KEY),
+      getJson<TaxRules>(env, TAX_KEY),
     ]);
     const settings = withDefaults(raw);
     const st = state ?? emptyAlertState();
     const today = new Date().toISOString().slice(0, 10);
-    const ipsDeadline = ipsTaxDeadline(ips, today);
     return json({
       settings, saved: !!raw,
-      // IPS crash rules (reference instrument only) and the DU deadline actually used
-      ips: ipsDipLevels(ips), ipsTaxDeadline: ipsDeadline, duDate: effectiveDuDate(settings, ipsDeadline),
+      // IPS crash rules (reference instrument only) and the DU deadline (from the Taxe page, see nextDuDeadline)
+      ips: ipsDipLevels(ips), duDeadline: alertDuDeadline(tax, ips, today),
       state: { lastRun: st.lastRun ?? null, log: st.log, drawdown: st.drawdown },
       history: index ?? emptyHistoryIndex(),
       email: { configured: !!env.CONTACT_EMAIL, to: ownerAddress(env), from: env.CONTACT_FROM || 'formular@geoli.eu' },

@@ -24,13 +24,10 @@ import { belowHigh, deepestLevel, type HistoryIndex, type IpsLevels } from '../.
 import { levelsForInstrument, type AlertSettings } from '../../lib/invest/alerts';
 import type { PricesYear } from '../../lib/invest/market';
 import { eur, ron, pct, NF1, NF0, axisMoney, el, byId, trendClass, fmtDate, chip } from './report-ui';
+import { todayIso } from './dom';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
-function todayIso() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 function setKpi(key: string, value: string, note?: string, cls = '') {
   const dd = document.querySelector<HTMLElement>(`[data-db="${key}"]`);

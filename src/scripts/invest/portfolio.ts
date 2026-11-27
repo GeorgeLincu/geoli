@@ -7,6 +7,7 @@ import { SunburstChart, ScatterChart } from 'echarts/charts';
 import { loadDoc, saveDoc, loadMarket, setManualPrice, type Loaded } from './api';
 import { mountChart, axisStyle, type ChartTheme } from './charts';
 import { toast } from './common';
+import { h, todayIso, fmtDate, type Child } from './dom';
 import { validateDoc } from '../../lib/invest/validate';
 import { emptyData, type InvestData, type Transaction, type Account, type Instrument, type TargetAllocation, type Currency, type TxType, type AccountType, type AssetClass, type Region } from '../../lib/invest/types';
 import { computeLedger, yearTotals, type Ledger } from '../../lib/invest/ledger';
@@ -25,17 +26,6 @@ echarts.use([SunburstChart, ScatterChart]);
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll(sel)] as T[];
 
-type Child = Node | string | number | null | undefined | false;
-function h(tag: string, attrs: Record<string, string | boolean | undefined> = {}, ...children: Child[]): HTMLElement {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === undefined || v === false) continue;
-    if (k === 'class') e.className = String(v);
-    else e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children) if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : String(c));
-  return e;
-}
 
 const nf = (min: number, max: number) => new Intl.NumberFormat('ro-RO', { minimumFractionDigits: min, maximumFractionDigits: max });
 const NF2 = nf(2, 2), NF0 = nf(0, 0), NFQ = nf(0, 6), NF1 = nf(1, 1);
@@ -44,7 +34,6 @@ const money0 = (n: number | null | undefined, cur?: string) => (n === null || n 
 const qty = (n: number | undefined) => (n === undefined ? '' : NFQ.format(n));
 const pct = (n: number) => `${NF1.format(n * 100)}%`;
 const pp = (n: number) => `${n >= 0 ? '+' : ''}${NF1.format(n * 100)} pp`;
-const fmtDate = (iso: string) => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
 /** ECharts tooltip formatters return HTML: escape anything the user typed. */
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const signClass = (n: number | null | undefined) => (n === null || n === undefined || Math.abs(n) < 1e-9 ? '' : n > 0 ? 'pf-pos' : 'pf-neg');
@@ -58,10 +47,6 @@ function parseNum(s: FormDataEntryValue | null): number | undefined {
   return Number.isFinite(n) ? n : NaN;
 }
 
-function todayIso() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 const newId = () => crypto.randomUUID();
 
 function table(el: HTMLElement, head: (string | [string, 'num'])[], rows: HTMLElement[], empty: string, foot?: HTMLElement) {

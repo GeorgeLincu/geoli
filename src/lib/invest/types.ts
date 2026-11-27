@@ -419,8 +419,12 @@ export interface IpsRules {
   contribution?: { amount: number; day: number; graceDays?: number };
   /** Month (1–12) of the yearly IPS review */
   reviewMonth?: number;
-  /** Tax-return reminder (Declarația Unică): deadline month/day entered by George, remind N days before */
-  taxReturn?: { month: number; day: number; remindDaysBefore?: number };
+  /**
+   * Tax-return reminder (Declarația Unică), N days before the deadline. The deadline itself comes from the Taxe page
+   * (tax-rules.json, see nextDuDeadline in tax-ro.ts); month/day are only in versions saved before Phase 8 and are
+   * used as a fallback when tax-rules.json has no year yet.
+   */
+  taxReturn?: { month?: number; day?: number; remindDaysBefore?: number };
   /** Extra buys on market drops, measured on `referenceInstrumentId` (its price vs its high) */
   crash?: { referenceInstrumentId?: string; rules: IpsCrashRule[] };
 }
