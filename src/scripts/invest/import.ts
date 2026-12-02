@@ -166,6 +166,15 @@ function renderMapping() {
     .map(([v, l]) => new Option(l, v, false, v === (preset.defaultAccountId ?? ''))));
   (form.elements.namedItem('defaultCurrency') as HTMLSelectElement).value = preset.defaultCurrency ?? '';
   (form.elements.namedItem('typeFromSign') as HTMLInputElement).checked = !!preset.typeFromSign;
+  (form.elements.namedItem('priceFromAmount') as HTMLInputElement).checked = !!preset.priceFromAmount;
+  // No account column and no default account yet: offer to create one right here
+  const defNew = $('#defAccNew');
+  defNew.replaceChildren();
+  if (!preset.columns.account && !preset.defaultAccountId) {
+    const btn = h('button', { type: 'button', class: 'inv-btn imp-gap' }, 'Creează cont nou');
+    btn.addEventListener('click', () => btn.replaceWith(newAccountForm('', id => { preset.defaultAccountId = id; })));
+    defNew.append(btn);
+  }
 
   // warnings
   const warn: string[] = [];
@@ -215,14 +224,34 @@ function renderMapping() {
     }
     return h('tr', {}, h('td', {}, v, auto && !preset.accountMap?.[v] ? h('span', { class: 'pf-tag pf-tag--ok imp-gap' }, 'potrivit') : null), cell);
   }), preset.columns.account ? 'Coloana e goală.' : 'Fără coloană de cont: se folosește contul implicit.');
+
+  // status values (only when a status column is mapped): ticked = imported
+  const stBox = $('#statusBox');
+  stBox.hidden = !preset.columns.status;
+  if (preset.columns.status) {
+    const keep = new Set(preset.statusKeep ?? []);
+    table($('#statusMapTable'), ['Status', 'Importă'], distinctValues(t, preset.columns.status).map(v => {
+      const key = v.trim().toLowerCase();
+      const cb = h('input', { type: 'checkbox', 'aria-label': `Importă rândurile cu statusul „${v}”` }) as HTMLInputElement;
+      cb.checked = keep.has(key);
+      cb.addEventListener('change', () => {
+        const next = new Set(preset.statusKeep ?? []);
+        if (cb.checked) next.add(key); else next.delete(key);
+        preset.statusKeep = [...next];
+        renderAll();
+      });
+      return h('tr', {}, h('td', {}, v), h('td', {}, cb));
+    }), 'Coloana e goală.');
+  }
 }
 
 /** Inline form to create an app account for a value found in the file's account column, then map it. */
-function newAccountForm(fileValue: string) {
+function newAccountForm(fileValue: string, onCreated?: (id: string) => void) {
   const looksIbkr = /^[UF]\d{5,}$/i.test(fileValue) || /interactive|ibkr/i.test(preset.name ?? '');
-  const name = h('input', { class: 'pf-input', maxlength: '120', value: looksIbkr ? 'Interactive Brokers' : fileValue, 'aria-label': 'Numele contului' }) as HTMLInputElement;
-  const type = select(ACCOUNT_TYPES.map(t => [t, ACCOUNT_TYPE_LABEL[t]] as [string, string]), 'foreign_broker', { 'aria-label': 'Tipul contului' });
-  const cur = select(CURRENCIES.map(c => [c, c] as [string, string]), 'EUR', { 'aria-label': 'Moneda de bază a contului' });
+  const looksTradeville = /tradeville/i.test(preset.name ?? '');
+  const name = h('input', { class: 'pf-input', maxlength: '120', value: looksIbkr ? 'Interactive Brokers' : looksTradeville ? 'Tradeville' : fileValue, 'aria-label': 'Numele contului' }) as HTMLInputElement;
+  const type = select(ACCOUNT_TYPES.map(t => [t, ACCOUNT_TYPE_LABEL[t]] as [string, string]), looksTradeville ? 'ro_broker' : 'foreign_broker', { 'aria-label': 'Tipul contului' });
+  const cur = select(CURRENCIES.map(c => [c, c] as [string, string]), looksTradeville ? 'RON' : 'EUR', { 'aria-label': 'Moneda de bază a contului' });
   const ok = h('button', { type: 'button', class: 'inv-btn inv-btn--primary' }, 'Salvează contul');
   ok.addEventListener('click', async () => {
     const n = name.value.trim();
@@ -231,7 +260,8 @@ function newAccountForm(fileValue: string) {
     const next = structuredClone(data);
     next.accounts.push(acc);
     if (await save(next, `Contul „${n}” a fost creat.`)) {
-      preset.accountMap = { ...(preset.accountMap ?? {}), [fileValue]: acc.id };
+      if (onCreated) onCreated(acc.id);
+      else preset.accountMap = { ...(preset.accountMap ?? {}), [fileValue]: acc.id };
       renderAll();
     }
   });
@@ -249,6 +279,8 @@ function onMapChange(ev: Event) {
     if (el.value) preset.defaultCurrency = el.value as Currency; else delete preset.defaultCurrency;
   } else if (el.name === 'typeFromSign') {
     if ((el as HTMLInputElement).checked) preset.typeFromSign = true; else delete preset.typeFromSign;
+  } else if (el.name === 'priceFromAmount') {
+    if ((el as HTMLInputElement).checked) preset.priceFromAmount = true; else delete preset.priceFromAmount;
   }
   renderAll();
 }

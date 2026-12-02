@@ -127,7 +127,7 @@ export function distinctValues(table: Table, header: string | undefined, limit =
  */
 export function parseNumber(raw: string | undefined, decimal: ImportPreset['decimal'] = 'auto'): number | undefined {
   let t = (raw ?? '').trim();
-  if (!t) return undefined;
+  if (!t || /^[-–—]+$/.test(t) || /^n\/?a$/i.test(t)) return undefined; // placeholders for "no value"
   let neg = false;
   if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
   t = t.replace(/[\s  ']/g, '').replace(/^[A-Za-z€$£]+|[A-Za-z€$£%]+$/g, '');
@@ -207,6 +207,7 @@ const HEADER_HINTS: Record<ImportField, string[]> = {
   account: ['cont', 'account', 'clientaccountid', 'accountid', 'broker'],
   toAccount: ['contdestinatie', 'contdestinație', 'toaccount'],
   note: ['nota', 'notă', 'note', 'notes', 'comentariu', 'observatii', 'observații'],
+  status: ['status', 'stare', 'statusordin', 'starea'],
 };
 const squash = (s: string) => norm(s).replace(/[\s._-]/g, '');
 
@@ -257,6 +258,21 @@ export const BUILTIN_PRESETS: BuiltinPreset[] = [
     },
     typeMap: { buy: 'buy', sell: 'sell', 'buy (ca.)': 'buy', 'sell (ca.)': 'sell' },
     typeFromSign: true,
+  },
+  {
+    id: 'builtin-tradeville-orders',
+    builtin: true,
+    verified: false,
+    name: 'Tradeville — istoric ordine (CSV)',
+    doc: 'Coloanele Simbol, Tip Tranzactie, Tip Ordin, Pret, Cantitate, Suma, Data, Status, Expirare. Se importă doar ordinele cu statusul bifat la pasul 2 (implicit cele „executat”); anulate, expirate sau active se sar. Dacă prețul × cantitatea nu dă suma (de ex. titluri de stat cotate în % din nominal), prețul se calculează din sumă ÷ cantitate. Fără coloană de monedă: se ia moneda instrumentului, altfel RON. Fișierul nu are comision. Atenție la ordinele executate parțial: cantitatea poate fi cea din ordin, nu cea executată.',
+    delimiter: 'auto', decimal: 'auto', dateOrder: 'dmy',
+    columns: {
+      ticker: 'Simbol', type: 'Tip Tranzactie', price: 'Pret', quantity: 'Cantitate', amount: 'Suma', date: 'Data', status: 'Status',
+    },
+    typeMap: { ...DEFAULT_TYPE_MAP, c: 'buy', v: 'sell' },
+    statusKeep: ['executat', 'executata', 'executată', 'executat total', 'executat complet', 'complet executat', 'finalizat'],
+    priceFromAmount: true,
+    defaultCurrency: 'RON',
   },
 ];
 
@@ -405,15 +421,21 @@ export function findNewInstruments(table: Table, preset: ImportPreset, data: Pic
     if (!key || matchInstrument(ref, data.instruments)) continue;
     const type = resolveType(ctx, r.cells, parseNumber(get(ctx, r.cells, 'quantity'), preset.decimal));
     if (!type || type === 'skip' || usesAmount(type) && type !== 'dividend' && type !== 'interest') continue;
+    // Rows skipped by the status filter (cancelled / expired orders) don't propose instruments
+    if (ctx.col.status !== undefined && preset.statusKeep?.length && !preset.statusKeep.includes(norm(get(ctx, r.cells, 'status')))) continue;
     const p = out.get(key);
     if (p) { p.lines.push(r.line); continue; }
+    // Suggestion only (George confirms in step 3): the row's account (or the default one) hints currency and region
+    const accText = get(ctx, r.cells, 'account');
+    const accId = accText ? resolveAccount(ctx, accText) : preset.defaultAccountId;
+    const acc = data.accounts.find(a => a.id === accId);
     out.set(key, {
       key, ref, lines: [r.line],
       draft: {
         name: ref.name || ref.ticker || ref.isin || key,
         ticker: ref.ticker, isin: ref.isin,
-        assetClass: 'equity', region: 'global',
-        currency: ref.currency ?? preset.defaultCurrency ?? 'EUR',
+        assetClass: 'equity', region: acc?.type === 'ro_broker' ? 'romania' : 'global',
+        currency: ref.currency ?? acc?.currency ?? preset.defaultCurrency ?? 'EUR',
       },
     });
   }
@@ -457,6 +479,10 @@ export function buildPreview(
     const type = resolveType(ctx, cells, rawQty);
     const typeText = get(ctx, cells, 'type');
     if (type === 'skip') { out.status = 'skipped'; reasons.push(`tipul „${typeText}” e marcat „ignoră”`); continue; }
+    if (ctx.col.status !== undefined && preset.statusKeep?.length) {
+      const st = get(ctx, cells, 'status');
+      if (!preset.statusKeep.includes(norm(st))) { out.status = 'skipped'; reasons.push(st ? `status „${st}” (ordin neexecutat sau nebifat la pasul 2)` : 'fără status'); continue; }
+    }
 
     const dateText = get(ctx, cells, 'date');
     if (!dateText && !typeText && rawQty === undefined) { out.status = 'skipped'; reasons.push('rând fără dată, tip și cantitate (subtotal sau rând gol)'); continue; }
@@ -502,6 +528,10 @@ export function buildPreview(
       tx.instrumentId = inst.id;
       tx.quantity = qty;
       tx.price = nums.price !== undefined ? Math.abs(nums.price) : qty && amount !== undefined ? amount / qty : undefined;
+      if (preset.priceFromAmount && qty && amount && tx.price !== undefined && Math.abs(tx.price * qty - amount) / amount > 0.005) {
+        tx.note = `preț calculat din sumă (în fișier: ${nums.price})`;
+        tx.price = Math.round((amount / qty) * 1e6) / 1e6;
+      }
       if (!(tx.quantity! > 0)) reasons.push('cantitatea lipsește sau e zero');
       if (tx.price === undefined) reasons.push('lipsește prețul (sau suma totală)');
     } else if (usesAmount(type)) {
@@ -521,7 +551,7 @@ export function buildPreview(
     if (nums.fees) tx.fees = Math.abs(nums.fees);
     if (nums.withheldTax) tx.withheldTax = Math.abs(nums.withheldTax);
     const note = get(ctx, cells, 'note');
-    if (note) tx.note = note.slice(0, 500);
+    if (note) tx.note = (tx.note ? `${note} · ${tx.note}` : note).slice(0, 500);
     if (reasons.length) continue;
 
     out.tx = tx;
@@ -571,4 +601,5 @@ export const FIELD_LABEL: Record<ImportField, string> = {
   date: 'Data', type: 'Tipul tranzacției', ticker: 'Ticker', isin: 'ISIN', name: 'Nume instrument',
   quantity: 'Cantitate', price: 'Preț / unitate', currency: 'Moneda', fees: 'Comision', withheldTax: 'Impozit reținut',
   amount: 'Sumă (totală)', account: 'Cont', toAccount: 'Cont destinație (transfer)', note: 'Notă',
+  status: 'Status ordin (filtru)',
 };

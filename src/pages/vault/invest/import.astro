@@ -56,11 +56,13 @@ import { FIELD_LABEL } from '../../../lib/invest/import';
       ))}
       <label>Cont implicit (când lipsește coloana)
         <select name="defaultAccountId" class="pf-input" data-accounts></select>
+        <span id="defAccNew"></span>
       </label>
       <label>Moneda implicită
         <select name="defaultCurrency" class="pf-input"><option value="">—</option>{CURRENCIES.map(c => <option value={c}>{c}</option>)}</select>
       </label>
       <label class="pf-check pf-wide"><input type="checkbox" name="typeFromSign" /> Fără tip: cantitate pozitivă = cumpărare, negativă = vânzare</label>
+      <label class="pf-check pf-wide"><input type="checkbox" name="priceFromAmount" /> Când preț × cantitate nu dă suma (ex. titluri de stat cotate în % din nominal), prețul = sumă ÷ cantitate</label>
     </form>
 
     <h3 class="pf-h3">Primele rânduri din fișier</h3>
@@ -76,6 +78,11 @@ import { FIELD_LABEL } from '../../../lib/invest/import';
         <h3 class="pf-h3">Valorile din coloana „cont”</h3>
         <p class="inv-muted">Conturile cu același nume ca în aplicație se potrivesc singure.</p>
         <div class="pf-scroll"><table class="pf-table" id="accMapTable"></table></div>
+      </div>
+      <div id="statusBox" hidden>
+        <h3 class="pf-h3">Valorile din coloana „status”</h3>
+        <p class="inv-muted">Se importă doar rândurile cu statusurile bifate (ordinele executate). Restul se sar.</p>
+        <div class="pf-scroll"><table class="pf-table" id="statusMapTable"></table></div>
       </div>
     </div>
 

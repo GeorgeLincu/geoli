@@ -277,3 +277,69 @@ describe('built-in presets', () => {
     expect(validateDoc('data', d).length).toBeGreaterThan(0);
   });
 });
+
+describe('Tradeville orders preset (invented rows)', () => {
+  const csv = [
+    'Simbol;Tip Tranzactie;Tip Ordin;Pret;Cantitate;Suma;Data;Status;Expirare',
+    'AAA;Cumparare;Limit;10,50;100;1050;05.03.2024 10:15;Executat;05.03.2024',
+    'AAA;Cumparare;Limit;10,00;100;-;06.03.2024;Anulat;06.03.2024',
+    'BBB;Vanzare;Market;12;10;-;07.03.2024;Expirat;07.03.2024',
+    'FDL1;Cumparare;Limit;101,2;5;506;08.03.2024;Executat;08.03.2024',
+  ].join('\n');
+  const preset = { ...BUILTIN_PRESETS.find(p => p.id === 'builtin-tradeville-orders')! };
+  const data: InvestData = {
+    ...base(),
+    instruments: [
+      { id: 'i1', ticker: 'AAA', name: 'Acțiune RO', assetClass: 'equity', region: 'romania', currency: 'RON' },
+      { id: 'b1', ticker: 'FDL1', name: 'Titlu de stat EUR', assetClass: 'gov_bond', region: 'romania', currency: 'EUR' },
+    ],
+  };
+
+  it('"-" is an empty number, not an error', () => {
+    expect(parseNumber('-')).toBeUndefined();
+    expect(parseNumber('—')).toBeUndefined();
+    expect(parseNumber('n/a')).toBeUndefined();
+  });
+
+  it('imports only executed orders, uses the default account and the instrument currency', () => {
+    const t = readTable(csv, preset);
+    const pv = buildPreview(t, { ...preset, defaultAccountId: 'a2' }, data);
+    const byLine = Object.fromEntries(pv.rows.map(r => [r.line, r]));
+    expect(byLine[2].status).toBe('new');
+    expect(byLine[2].tx).toMatchObject({ date: '2024-03-05', type: 'buy', accountId: 'a2', currency: 'RON', instrumentId: 'i1', quantity: 100, price: 10.5 });
+    expect(byLine[3].status).toBe('skipped');
+    expect(byLine[4].status).toBe('skipped');
+    expect(byLine[3].reasons.join(' ')).toContain('Anulat');
+    // EUR bond: currency from the instrument; price 101.2 × 5 ≠ 506? (= 506 → kept as is)
+    expect(byLine[5].tx).toMatchObject({ currency: 'EUR', instrumentId: 'b1', quantity: 5, price: 101.2 });
+  });
+
+  it('a price in % of nominal is replaced by total ÷ quantity', () => {
+    const pct = csv.replace('FDL1;Cumparare;Limit;101,2;5;506;', 'FDL1;Cumparare;Limit;101,2;5;50600;');
+    const pv = buildPreview(readTable(pct, preset), { ...preset, defaultAccountId: 'a2' }, data);
+    const row = pv.rows.find(r => r.line === 5)!;
+    expect(row.tx?.price).toBe(10120);
+    expect(row.tx?.note).toContain('preț calculat din sumă');
+  });
+
+  it('without a default account, explains what to do', () => {
+    const pv = buildPreview(readTable(csv, preset), preset, data);
+    expect(pv.rows.find(r => r.line === 2)!.reasons.join(' ')).toContain('contul implicit');
+  });
+
+  it('the preset itself is valid when saved', () => {
+    const doc = { ...emptyData(), importPresets: [{ ...preset, builtin: undefined, verified: undefined, doc: undefined }] };
+    const clean = JSON.parse(JSON.stringify(doc));
+    expect(validateDoc('data', clean)).toEqual([]);
+  });
+});
+
+describe('instrument proposals follow the account', () => {
+  it('a Romanian-broker default account proposes RON and Romania; cancelled orders propose nothing', () => {
+    const preset = { ...BUILTIN_PRESETS.find(p => p.id === 'builtin-tradeville-orders')!, defaultAccountId: 'a2' };
+    const csv = 'Simbol;Tip Tranzactie;Tip Ordin;Pret;Cantitate;Suma;Data;Status;Expirare\nNEW1;Cumparare;Limit;1;1;1;05.03.2024;Executat;\nNEW2;Cumparare;Limit;1;1;-;05.03.2024;Anulat;\n';
+    const props = findNewInstruments(readTable(csv, preset), preset, base());
+    expect(props.map(p => p.key)).toEqual(['ticker:NEW1']);
+    expect(props[0].draft).toMatchObject({ currency: 'RON', region: 'romania' });
+  });
+});
