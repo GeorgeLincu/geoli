@@ -97,6 +97,16 @@
   a { color: inherit; text-decoration: none; }
 }
 
+/* Stress test card (Phase 8) */
+.st-controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-start; margin: 0.75rem 0 1rem; }
+.st-more { flex: 1 1 260px; }
+.st-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
+.st-field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--text-muted); }
+.st-input { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--text); }
+.st-input input { width: 5.5rem; }
+.st-kpis { margin-bottom: 0.5rem; }
+.st-ips { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem 1rem; border-left: 3px solid var(--inv-c4); background: var(--surface); border-radius: 8px; margin: 0.75rem 0; }
+.st-ips small { color: var(--text-muted); }
 /* ─── Extras: checkboxes in forms, journal, what-if, costs, buy plan ─── */
 .rp-check { display: flex !important; align-items: center; gap: 0.5rem; grid-column: 1 / -1; font-weight: 500; }
 .rp-check input { width: 1.1rem; height: 1.1rem; accent-color: var(--indigo); }

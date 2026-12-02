@@ -4,6 +4,7 @@ import { saveDoc, type Loaded } from './api';
 import { mountChart, axisStyle } from './charts';
 import { toast } from './common';
 import { loadCalendarContext, converterFor, type CalendarContext } from './calendar-data';
+import { h, type Child } from './dom';
 import {
   buildCalendar, monthTotals, yearTotals, upcoming, windowFor, monthRange, monthOf, addMonths,
   type CalItem, type MonthTotal, type Sums,
@@ -17,17 +18,6 @@ import type {
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll(sel)] as T[];
-type Child = Node | string | number | null | undefined | false;
-function h(tag: string, attrs: Record<string, string | boolean | undefined> = {}, ...children: Child[]): HTMLElement {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === undefined || v === false) continue;
-    if (k === 'class') e.className = String(v);
-    else e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children) if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : String(c));
-  return e;
-}
 const td = (v: Child, cls?: string) => h('td', { class: cls }, v);
 const num = (v: Child, extra = '') => h('td', { class: `num ${extra}`.trim() }, v);
 function table(el: HTMLElement, head: (string | [string, 'num'])[], rows: HTMLElement[], empty: string) {

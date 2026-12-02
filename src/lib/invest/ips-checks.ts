@@ -3,6 +3,7 @@
 // Rules come from the newest saved version only; a draft is never enforced.
 import type { Currency, IpsCrashRule, IpsDoc, IpsRules, IpsVersion, Transaction } from './types';
 import type { DriftResult } from './portfolio';
+import { nextDuDeadline } from './tax-ro';
 
 export type IpsAlertLevel = 'warn' | 'info';
 export interface IpsAlert {
@@ -117,6 +118,8 @@ export interface IpsFacts {
   contributions?: MonthContributions | null;
   /** Drawdown of the crash reference instrument */
   drawdown?: Drawdown | null;
+  /** Next Declarația Unică deadline from the Taxe page (nextDuDeadline); absent = old IPS month/day or 25 May */
+  duDeadline?: string;
   /** Display names for messages */
   accountName?: (id: string) => string;
   instrumentName?: (id: string) => string;
@@ -202,17 +205,19 @@ export function ipsAlerts(doc: IpsDoc | null | undefined, facts: IpsFacts): IpsA
     }
   }
 
-  // Tax return (Declarația Unică) reminder, deadline entered by George
+  // Tax return (Declarația Unică) reminder. The deadline comes from the Taxe page (facts.duDeadline, computed by
+  // the caller with nextDuDeadline); without it, an old IPS month/day or the legal default.
   const tx = rules.taxReturn;
   if (tx) {
     const remind = tx.remindDaysBefore ?? 30;
-    const deadline = dayOf(ty, tx.month, tx.day);
+    const deadline = facts.duDeadline ?? nextDuDeadline(null, today, tx).date;
     const left = daysBetween(today, deadline);
     if (left >= 0 && left <= remind) {
       out.push({
         id: 'tax', level: left <= 7 ? 'warn' : 'info',
         title: left === 0 ? 'Azi e termenul pentru Declarația Unică' : `Declarația Unică: termen în ${left} ${left === 1 ? 'zi' : 'zile'}`,
-        detail: `Termenul notat în IPS: ${fmtDate(deadline)}.`,
+        detail: `Termen: ${fmtDate(deadline)} (din pagina Taxe).`,
+        href: '/vault/invest/taxe/',
       });
     }
   }

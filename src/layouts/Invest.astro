@@ -11,7 +11,7 @@ interface Props {
 }
 const { title, active } = Astro.props;
 
-// Navigation in four groups (now · what I have · plans · analyses). Wide screens: one row with dividers;
+// Navigation in groups (now · what I have · plans · analyses · data). Wide screens: one row with dividers;
 // phones: a <details> menu (no JS) with the current page in the summary.
 const NAV_GROUPS = [
   { label: 'Acum', items: [
@@ -36,6 +36,9 @@ const NAV_GROUPS = [
     { key: 'costuri',    label: 'Costuri',    href: '/vault/invest/costuri/' },
     { key: 'simulare',   label: 'Ce-ar fi dacă', href: '/vault/invest/simulare/' },
   ] },
+  { label: 'Date', items: [
+    { key: 'date',       label: 'Date și copii', href: '/vault/invest/date/' },
+  ] },
 ];
 const current = NAV_GROUPS.flatMap(g => g.items).find(i => i.key === active);
 ---
@@ -59,6 +62,7 @@ const current = NAV_GROUPS.flatMap(g => g.items).find(i => i.key === active);
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
   <script is:inline src="/theme-init.js"></script>
+  <script is:inline src="/invest-init.js"></script>
 </head>
 <body class="inv">
   <header class="inv-top">
@@ -66,6 +70,7 @@ const current = NAV_GROUPS.flatMap(g => g.items).find(i => i.key === active);
     <span class="inv-spacer"></span>
     <a class="inv-btn inv-btn--ghost" href="/vault/invest/ghid/" aria-current={active === 'ghid' ? 'page' : undefined}>Ghid</a>
     <a class="inv-btn inv-btn--ghost" href="/vault/">Vault</a>
+    <button class="inv-btn inv-btn--ghost" id="discreetToggle" type="button" aria-pressed="false" title="Ascunde sumele de pe ecran (ține minte pe acest dispozitiv)">Discret</button>
     <button class="inv-btn inv-btn--ghost" id="themeToggle" type="button" aria-label="Schimbă tema" title="Schimbă tema">Temă</button>
     <a class="inv-btn inv-btn--ghost" href="/cdn-cgi/access/logout">Ieșire</a>
   </header>

@@ -3,6 +3,7 @@
 // All parsing/matching logic lives in src/lib/invest/import.ts. DOM is built with textContent, never innerHTML.
 import { loadDoc, saveDoc, type Loaded } from './api';
 import { toast } from './common';
+import { h, fmtDate } from './dom';
 import { validateDoc } from '../../lib/invest/validate';
 import {
   CURRENCIES, IMPORT_FIELDS, TX_TYPES, emptyData,
@@ -17,17 +18,6 @@ import { ASSET_CLASS_LABEL, REGION_LABEL, TX_TYPE_LABEL } from '../../lib/invest
 // ─── Helpers ───
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
-type Child = Node | string | number | null | undefined | false;
-function h(tag: string, attrs: Record<string, string | boolean | undefined> = {}, ...children: Child[]): HTMLElement {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === undefined || v === false) continue;
-    if (k === 'class') e.className = String(v);
-    else e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children) if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : String(c));
-  return e;
-}
 function select(options: [string, string][], value: string | undefined, attrs: Record<string, string> = {}) {
   const s = h('select', { class: 'pf-input', ...attrs }) as HTMLSelectElement;
   for (const [v, l] of options) s.append(new Option(l, v, false, v === (value ?? '')));
@@ -43,7 +33,6 @@ const NFQ = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 6 });
 const NF2 = new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 const fmtQ = (n?: number) => (n === undefined ? '' : NFQ.format(n));
 const fmtM = (n?: number) => (n === undefined ? '' : NF2.format(n));
-const fmtDate = (iso: string) => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
 const newId = () => crypto.randomUUID();
 /** Drops undefined/empty keys so the strict validator doesn't see them. */
 function clean<T extends object>(o: T): T {

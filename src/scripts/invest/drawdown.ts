@@ -3,6 +3,7 @@
 import { toast, fmtDateTime } from './common';
 import { loadDoc, loadMarket } from './api';
 import { mountChart, axisStyle, type ChartTheme } from './charts';
+import { fmtDate } from './dom';
 import type { EChartsCoreOption } from 'echarts/core';
 import {
   seriesFor, drawdownStats, drawdownEpisodes, underwater, deepestLevel,
@@ -15,7 +16,7 @@ import { CURRENCIES, type Currency, type Instrument } from '../../lib/invest/typ
 interface AlertsResponse {
   settings: AlertSettings; saved: boolean;
   /** IPS crash rules: apply only to ips.instrumentId */
-  ips: IpsLevels | null; ipsTaxDeadline: string | null; duDate: string;
+  ips: IpsLevels | null; duDeadline: { date: string; incomeYear: number; source: 'tax-rules' | 'ips' | 'default' };
   state: { lastRun: string | null; log: AlertLogEntry[] };
   history: HistoryIndex;
   email: { configured: boolean; to: string; from: string };
@@ -28,7 +29,6 @@ const API = '/vault/api/invest/alerts';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const nf = (min: number, max: number) => new Intl.NumberFormat('ro-RO', { minimumFractionDigits: min, maximumFractionDigits: max });
-const fmtDate = (iso: string) => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
 const fmtPct = (f: number) => `${nf(1, 1).format(f * 100)} %`;
 const fmtPrice = (n: number, c: string) => `${nf(2, n < 10 ? 4 : 2).format(n)} ${c}`;
 const fmtMoney = (n: number, c: string) => `${nf(0, 2).format(n)} ${c}`;
@@ -306,7 +306,6 @@ function fillForm(s: AlertSettings) {
   f('staleEnabled').checked = s.stale.enabled;
   f('staleDays').value = String(s.stale.days);
   f('duEnabled').checked = s.du.enabled;
-  f('duDate').value = s.du.date;
   f('duBefore').value = s.du.daysBefore.join(', ');
   f('matEnabled').checked = s.maturities.enabled;
   f('matDays').value = String(s.maturities.daysAhead);
@@ -320,11 +319,13 @@ function fillForm(s: AlertSettings) {
         ? `Se aplică doar pentru ${instName(r.instrumentId)}; celelalte instrumente folosesc pragurile de mai jos.`
         : 'În IPS nu e ales un instrument de referință, deci nu se aplică niciunui instrument.');
 
-  const du = $('duIps');
-  du.hidden = !info.ipsTaxDeadline;
-  du.textContent = info.ipsTaxDeadline
-    ? `Dacă lași data goală, se folosește termenul din IPS: ${fmtDate(info.ipsTaxDeadline)}.`
-    : '';
+  // The deadline lives on the Taxe page (one source for the Taxe sheet, the IPS alert, the dashboard and this e-mail)
+  const d = info.duDeadline;
+  const from = d.source === 'tax-rules' ? 'din pagina Taxe' : d.source === 'ips' ? 'dintr-o versiune veche a IPS-ului (completează pagina Taxe)' : 'termenul legal implicit (completează pagina Taxe)';
+  const link = document.createElement('a');
+  link.href = '/vault/invest/taxe/';
+  link.textContent = 'Schimbă în Taxe';
+  $('duIps').replaceChildren(`Termen pentru veniturile din ${d.incomeYear}: ${fmtDate(d.date)}, ${from}. `, link);
 }
 
 function readForm(): AlertSettings {
@@ -344,7 +345,7 @@ function readForm(): AlertSettings {
     drawdown: { enabled: f('ddEnabled').checked, basis: f<HTMLSelectElement>('basis').value as 'ath' | 'high52', useIps: f('useIps').checked, levels: lv },
     stale: { enabled: f('staleEnabled').checked, days: num('staleDays') },
     du: {
-      enabled: f('duEnabled').checked, date: f('duDate').value,
+      enabled: f('duEnabled').checked, date: '',
       daysBefore: f('duBefore').value.split(/[,;\s]+/).filter(Boolean).map(Number),
     },
     maturities: { enabled: f('matEnabled').checked, daysAhead: num('matDays') },
@@ -354,7 +355,6 @@ function readForm(): AlertSettings {
 const PROBLEM_RO: [RegExp, string][] = [
   [/levels.*unique/, 'Fiecare prag trebuie să fie un procent unic între 1 și 99.'],
   [/stale\.days/, 'Zilele pentru prețuri vechi: un număr întreg între 2 și 60.'],
-  [/du\.date: YYYY/, 'Data Declarației unice nu e validă.'],
   [/du\.daysBefore/, 'Zilele dinainte de termen: 1–5 numere între 0 și 120, separate prin virgulă.'],
   [/maturities/, 'Zilele pentru scadențe: un număr întreg între 1 și 365.'],
 ];

@@ -230,3 +230,16 @@
   .plan-field__row { grid-template-columns: 1fr 6.5rem; }
   .plan-save { width: 100%; justify-content: space-between; }
 }
+
+/* ─── Mod discret (Phase 8): blur every amount on screen; remembered per device (common.ts) ───
+   Amounts live in <dd> tiles, numeric table cells, charts, number inputs (not .inv-plain: percentages) and [data-amount].
+   Hover or focus does not reveal them: turn the mode off with the header button. Never applied on paper. */
+.inv-btn[aria-pressed="true"] { color: var(--text); border-color: var(--border); }
+@media screen {
+  .inv-discreet .inv-main :is(dd, .num, .dd-num, .mk-num, output, .inv-chart, [data-amount], .db-alert span, .rp-note, .cal-next li),
+  .inv-discreet .inv-main input:is([type="number"], [inputmode="decimal"], [inputmode="numeric"]):not(.inv-plain) {
+    filter: blur(0.45em);
+    user-select: none;
+  }
+  .inv-discreet .inv-main .inv-chart { pointer-events: none; }
+}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  defaultAlertSettings, emptyAlertState, validateAlertSettings, withDefaults, levelsForInstrument, ipsTaxDeadline, effectiveDuDate, heldQuantities,
+  defaultAlertSettings, emptyAlertState, validateAlertSettings, withDefaults, levelsForInstrument, alertDuDeadline, heldQuantities,
   planAlerts, composeEmail, testWaitMs, recordTest, logSend, rawEmail, TESTS_PER_DAY, LOG_KEPT,
   type AlertSettings, type AlertInstrument, type AlertState,
 } from './alerts';
@@ -61,17 +61,14 @@ describe('settings', () => {
     expect(levelsForInstrument(s, null, 'vwce').source).toBe('settings');
   });
 
-  it('Declarația unică deadline: own date first, else the IPS month/day (next occurrence)', () => {
-    const ips = { version: 1, versions: [{ date: '2026-01-01', sections: {}, rules: { taxReturn: { month: 5, day: 25 } } }] };
-    expect(ipsTaxDeadline(ips, '2026-11-27')).toBe('2027-05-25');
-    expect(ipsTaxDeadline(ips, '2026-05-25')).toBe('2026-05-25');
-    expect(ipsTaxDeadline({ version: 1, versions: [{ date: 'x', sections: {}, rules: { taxReturn: { month: 2, day: 31 } } }] }, '2027-01-01')).toBe('2027-02-28');
-    expect(ipsTaxDeadline({ version: 1, versions: [] }, '2026-11-27')).toBeNull();
-    expect(ipsTaxDeadline(null, '2026-11-27')).toBeNull();
-    const s = settings();
-    expect(effectiveDuDate(s, '2027-05-25')).toBe('2027-05-25');
-    expect(effectiveDuDate({ ...s, du: { ...s.du, date: '2027-05-20' } }, '2027-05-25')).toBe('2027-05-20');
-    expect(effectiveDuDate(s, null)).toBe('');
+  it('Declarația unică deadline: Taxe page first, then an old IPS month/day, then 25 May', () => {
+    const ips = { version: 1, versions: [{ date: '2026-01-01', sections: {}, rules: { taxReturn: { month: 5, day: 20 } } }] };
+    const rules = { version: 1 as const, years: [{ year: 2026, confirmed: false, params: { 'du.month': { value: 6, source: 'x', verifiedOn: '2026-01-01' }, 'du.day': { value: 15, source: 'x', verifiedOn: '2026-01-01' } } }] };
+    expect(alertDuDeadline(rules, ips, '2026-11-27')).toEqual({ date: '2027-06-15', incomeYear: 2026, source: 'tax-rules' });
+    expect(alertDuDeadline(null, ips, '2026-11-27')).toEqual({ date: '2027-05-20', incomeYear: 2026, source: 'ips' });
+    expect(alertDuDeadline(null, ips, '2026-05-20').date).toBe('2026-05-20');
+    expect(alertDuDeadline(null, null, '2026-11-27')).toEqual({ date: '2027-05-25', incomeYear: 2026, source: 'default' });
+    expect(alertDuDeadline({ version: 1 as const, years: [] }, { version: 1, versions: [] }, '2027-01-01').source).toBe('default');
   });
 });
 
@@ -149,8 +146,8 @@ describe('planAlerts', () => {
   });
 
   it('Declarația unică: one reminder per window, late start sends only the nearest', () => {
-    const s = settings({ du: { enabled: true, date: '2027-05-25', daysBefore: [30, 7, 1] } });
-    const at = (today: string, state: AlertState) => planAlerts({ ...base, today, settings: s, state, instruments: [], ips: null });
+    const s = settings({ du: { enabled: true, date: '', daysBefore: [30, 7, 1] } });
+    const at = (today: string, state: AlertState) => planAlerts({ ...base, today, settings: s, state, instruments: [], ips: null, duDeadline: '2027-05-25' });
     expect(at('2027-04-01', emptyAlertState()).items).toEqual([]);
     const p1 = at('2027-04-25', emptyAlertState());
     expect(p1.items[0].line).toBe('Declarația unică: termenul este 25.05.2027, peste 30 de zile.'.replace('30 de zile', '30 zile'));
@@ -163,9 +160,9 @@ describe('planAlerts', () => {
     expect(late.state.du).toEqual(['2027-05-25|7', '2027-05-25|30']);
     expect(at('2027-05-24', late.state).items[0].line).toContain('peste 1 zi');
     expect(at('2027-05-26', emptyAlertState()).items).toEqual([]);
-    // Empty own date: the IPS deadline is used
-    const viaIps = planAlerts({ ...base, today: '2027-05-20', settings: settings({ du: { enabled: true, date: '', daysBefore: [7] } }), state: emptyAlertState(), instruments: [], ips: null, ipsTaxDeadline: '2027-05-25' });
-    expect(viaIps.items[0].line).toContain('25.05.2027');
+    // A legacy own date in settings is ignored: the deadline passed in (from the Taxe page) wins
+    const legacy = planAlerts({ ...base, today: '2027-05-20', settings: settings({ du: { enabled: true, date: '2027-05-21', daysBefore: [7] } }), state: emptyAlertState(), instruments: [], ips: null, duDeadline: '2027-05-25' });
+    expect(legacy.items[0].line).toContain('25.05.2027');
     // Disabled or no date: nothing
     expect(planAlerts({ ...base, today: '2027-05-24', settings: settings(), state: emptyAlertState(), instruments: [], ips: null }).items).toEqual([]);
   });

@@ -1,0 +1,62 @@
+---
+import Invest from '../../../layouts/Invest.astro';
+import '../../../styles/invest-portfolio.css';
+import '../../../styles/invest-backup.css';
+---
+<Invest title="Date și copii" active="date">
+  <h1 class="inv-h1">Date și copii de siguranță</h1>
+  <p class="inv-lead">Un singur fișier cu toate datele secțiunii Investiții, ca să le ai și în afara site-ului. Fiecare salvare face deja o copie automată; de aici le poți vedea și restaura. O restaurare salvează întâi, automat, un punct de restaurare cu ce înlocuiește.</p>
+
+  <section class="inv-card" aria-labelledby="bkExportTitle">
+    <h2 id="bkExportTitle" class="inv-h2">1. Exportă</h2>
+    <p class="inv-muted">Mereu incluse: datele (conturi, instrumente, tranzacții, avere netă, imobiliare, jurnal, calendar, plan), regulile fiscale, IPS-ul, setările e-mailurilor (alerte, rezumat lunar) și instantaneele anuale.</p>
+    <fieldset class="bk-opts">
+      <legend>Adaugă și (opțional)</legend>
+      <label class="bk-check"><input type="checkbox" name="include" value="market" /> Date de piață: cursuri BNR, prețuri, istoric lung <span class="inv-muted" data-bk-size="market"></span><br /><small class="plan-hint">Bifează dacă ai prețuri introduse manual: ele stau tot aici.</small></label>
+      <label class="bk-check"><input type="checkbox" name="include" value="state" /> Starea alertelor și a actualizărilor <span class="inv-muted" data-bk-size="state"></span></label>
+      <label class="bk-check"><input type="checkbox" name="include" value="backups" /> Toate copiile de siguranță <span class="inv-muted" data-bk-size="backups"></span></label>
+    </fieldset>
+    <p><a class="inv-btn inv-btn--primary" id="bkExport" href="/vault/api/invest/backup/export" download>Descarcă exportul (.json)</a></p>
+    <p class="plan-hint">Fișierul conține toate cifrele tale, necriptate. Păstrează-l într-un loc sigur (de exemplu un folder criptat), nu în e-mail.</p>
+  </section>
+
+  <section class="inv-card" aria-labelledby="bkImportTitle">
+    <h2 id="bkImportTitle" class="inv-h2">2. Restaurează dintr-un fișier de export</h2>
+    <label class="bk-file">Fișierul de export (.json)
+      <input type="file" id="bkFile" accept=".json,application/json" class="pf-input" />
+    </label>
+    <p class="plan-hint">Întâi vezi ce s-ar schimba; nimic nu se scrie până nu confirmi.</p>
+  </section>
+
+  <section class="inv-card" aria-labelledby="bkListTitle">
+    <h2 id="bkListTitle" class="inv-h2">3. Copii de siguranță automate</h2>
+    <p class="inv-muted" id="bkListState">Se încarcă…</p>
+    <div class="pf-scroll">
+      <table class="pf-table" id="bkTable" hidden>
+        <thead><tr><th scope="col">Când</th><th scope="col">Ce</th><th scope="col" class="num">Mărime</th><th scope="col"><span class="plan-sr">Acțiune</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <button class="inv-btn" type="button" id="bkMore" hidden>Arată mai multe</button>
+  </section>
+
+  <section class="inv-card bk-preview" aria-labelledby="bkPrevTitle" id="bkPreview" hidden tabindex="-1">
+    <h2 id="bkPrevTitle" class="inv-h2">Ce s-ar schimba</h2>
+    <p id="bkPrevSource"></p>
+    <div class="pf-scroll">
+      <table class="pf-table" id="bkPrevTable">
+        <thead><tr><th scope="col">Fișier</th><th scope="col">Stare</th><th scope="col">Acum</th><th scope="col">Din copie</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="inv-muted" id="bkPrevSummary"></p>
+    <div class="bk-actions">
+      <button class="inv-btn inv-btn--primary" type="button" id="bkRestore">Restaurează</button>
+      <button class="inv-btn" type="button" id="bkCancel">Renunță</button>
+    </div>
+  </section>
+</Invest>
+
+<script>
+  import '../../../scripts/invest/backup';
+</script>

@@ -121,6 +121,12 @@ describe('tax return reminder', () => {
     expect(ipsAlerts(doc(rules), facts({ today: '2026-05-25' }))[0].title).toContain('Azi');
     expect(ids(doc(rules), { today: '2026-05-26' })).toEqual([]);
   });
+  it('uses the deadline from the Taxe page when given (month/day in the IPS are only a fallback)', () => {
+    const r: IpsRules = { taxReturn: { remindDaysBefore: 10 } };
+    expect(ids(doc(r), { today: '2026-06-05', duDeadline: '2026-06-15' })).toEqual(['info:tax']);
+    expect(ids(doc(r), { today: '2026-05-20' })).toEqual(['warn:tax']); // legal default 25 May
+    expect(ipsAlerts(doc(r), facts({ today: '2026-06-05', duDeadline: '2026-06-15' }))[0].href).toBe('/vault/invest/taxe/');
+  });
   it('daysBetween', () => {
     expect(daysBetween('2026-02-27', '2026-03-01')).toBe(2);
     expect(daysBetween('2026-03-01', '2026-02-27')).toBe(-2);

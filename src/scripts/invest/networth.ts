@@ -2,6 +2,7 @@
 import { loadDoc, saveDoc, loadMarket, type Loaded } from './api';
 import { mountChart, axisStyle, type ChartTheme } from './charts';
 import { toast } from './common';
+import { todayIso, fmtDate } from './dom';
 import { validateDoc } from '../../lib/invest/validate';
 import { emptyData, type Currency, type DatedValue, type InvestData, type IpsRules, type LiabilityKind, type NetWorthAssetCategory } from '../../lib/invest/types';
 import { activeIpsRules } from '../../lib/invest/ips-checks';
@@ -22,13 +23,8 @@ const NF0 = nf(0, 0), NF1 = nf(1, 1), NF2 = nf(2, 2);
 const money0 = (n: number | null | undefined, cur: string) => (n === null || n === undefined || !Number.isFinite(n) ? '—' : `${NF0.format(n)} ${cur}`);
 const money2 = (n: number | null | undefined, cur: string) => (n === null || n === undefined || !Number.isFinite(n) ? '—' : `${NF2.format(n)} ${cur}`);
 const pct = (n: number) => `${NF1.format(n * 100)}%`;
-const fmtDate = (iso: string) => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const newId = () => crypto.randomUUID();
-function todayIso() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 /** "1.234,5", "1234.5", "1 234,5" → number. Empty → undefined. Invalid → NaN. */
 function parseNum(s: FormDataEntryValue | null): number | undefined {
   const t = String(s ?? '').trim().replace(/\s/g, '');

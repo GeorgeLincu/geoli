@@ -8,6 +8,7 @@ import { axisStyle, emptyChart, type ChartTheme } from './charts';
 import { chartIn } from './chart-slot';
 import { toast, fmtDateTime } from './common';
 import { collectIpsAlerts } from './ips-alerts';
+import { renderStress } from './stress-card';
 import type { Summary as MarketSummary } from './market';
 import { emptyData, type InvestData } from '../../lib/invest/types';
 import { manualFx, chainFx } from '../../lib/invest/fx';
@@ -24,13 +25,10 @@ import { belowHigh, deepestLevel, type HistoryIndex, type IpsLevels } from '../.
 import { levelsForInstrument, type AlertSettings } from '../../lib/invest/alerts';
 import type { PricesYear } from '../../lib/invest/market';
 import { eur, ron, pct, NF1, NF0, axisMoney, el, byId, trendClass, fmtDate, chip } from './report-ui';
+import { todayIso } from './dom';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
-function todayIso() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 function setKpi(key: string, value: string, note?: string, cls = '') {
   const dd = document.querySelector<HTMLElement>(`[data-db="${key}"]`);
@@ -176,6 +174,7 @@ async function main() {
   if (!first) {
     state.textContent = 'Încă nu ai date. Începe cu Portofoliu (conturi, instrumente, tranzacții) sau Avere netă.';
     byId('dbAlertsState')!.textContent = 'Nimic de verificat încă.';
+    byId('stState')!.textContent = 'Încă nu există valori de testat.';
     renderNetWorthChart(data, { fx: manualFx([]), prices: manualPrices([]) }, today);
     return;
   }
@@ -209,6 +208,17 @@ async function main() {
     setKpi('fi', '—', 'completează Planul');
     setKpi('yearsFi', '—', 'completează Planul');
   }
+
+  // Stress test: today's values by class, the shock is applied in the browser
+  try {
+    renderStress({
+      netWorth: netWorthComposition(data, src, today).parts,
+      portfolio: port.byClass,
+      fiFor: capital => fiProgress(data.settings, data.targets, year, capital),
+      monthlyContribution: data.settings.monthlyContribution,
+      ipsRules: ips,
+    });
+  } catch (e) { byId('stState')!.textContent = (e as Error).message; }
 
   // Return since 1 January (time-weighted, month-ends of this year)
   const fa = firstActivity(data);

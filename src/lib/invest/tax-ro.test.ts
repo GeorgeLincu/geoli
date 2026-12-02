@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   computeTax, cassFor, holdingSplits, buildTaxYear, computeTaxYears, estimateSales, estimateWithdrawal, rulesFor,
-  duDeadline, copyRuleSet, annualAverages, prevDayFx, ledgerFx, emptyAggregates, missingParams, unconfirmedParams,
+  duDeadline, nextDuDeadline, copyRuleSet, annualAverages, prevDayFx, ledgerFx, emptyAggregates, missingParams, unconfirmedParams,
   FX_AVG, FX_TX, type TaxAggregates, type AnnualAverage,
 } from './tax-ro';
 import { computeLedger } from './ledger';
@@ -300,5 +300,24 @@ describe('researched defaults', () => {
     expect(proposedRuleSet(2027)?.year).toBe(2027);
     expect(Object.values(proposedRuleSet(2027)!.params).some(p => p.confirmed)).toBe(false);
     expect(proposedRuleSet(2020)).toBeNull();
+  });
+});
+
+describe('nextDuDeadline (one source for every Declarația Unică reminder)', () => {
+  const rules = (years: [number, number, number][]) => ({
+    version: 1 as const,
+    years: years.map(([year, m, d]) => ({ year, confirmed: true, params: { 'du.month': { value: m, source: 's', verifiedOn: '2026-01-01' }, 'du.day': { value: d, source: 's', verifiedOn: '2026-01-01' } } })),
+  });
+  it('uses the rule set of the income year, then rolls to the next year once passed', () => {
+    const r = rules([[2025, 5, 25], [2026, 6, 10]]);
+    expect(nextDuDeadline(r, '2026-03-01')).toEqual({ date: '2026-05-25', incomeYear: 2025, source: 'tax-rules' });
+    expect(nextDuDeadline(r, '2026-05-25').date).toBe('2026-05-25');
+    expect(nextDuDeadline(r, '2026-05-26')).toEqual({ date: '2027-06-10', incomeYear: 2026, source: 'tax-rules' });
+  });
+  it('falls back to an old IPS month/day, then to 25 May', () => {
+    expect(nextDuDeadline(null, '2026-11-27', { month: 2, day: 31 })).toEqual({ date: '2027-02-28', incomeYear: 2026, source: 'ips' });
+    expect(nextDuDeadline({ version: 1 as const, years: [] }, '2026-11-27', { month: 13, day: 1 })).toEqual({ date: '2027-05-25', incomeYear: 2026, source: 'default' });
+    // Tax rules win over the IPS
+    expect(nextDuDeadline(rules([[2026, 5, 25]]), '2026-11-27', { month: 3, day: 1 }).source).toBe('tax-rules');
   });
 });

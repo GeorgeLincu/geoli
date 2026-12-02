@@ -2,6 +2,27 @@
 import { initTheme } from '../theme';
 
 initTheme();
+initDiscreet();
+
+/** "Mod discret": blurs every amount (CSS in invest.css); the class is set before paint by /invest-init.js. */
+function initDiscreet() {
+  const KEY = 'geoli-invest-discreet';
+  const btn = document.getElementById('discreetToggle');
+  const root = document.documentElement;
+  const sync = () => btn?.setAttribute('aria-pressed', String(root.classList.contains('inv-discreet')));
+  sync();
+  btn?.addEventListener('click', () => {
+    const on = root.classList.toggle('inv-discreet');
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* private mode: only this page */ }
+    sync();
+  });
+  // Another tab changed it
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY) return;
+    root.classList.toggle('inv-discreet', e.newValue === '1');
+    sync();
+  });
+}
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 

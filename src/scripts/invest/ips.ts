@@ -2,6 +2,7 @@
 // The text is George's; this script only renders headings, guiding questions and his own content.
 import { loadDoc, saveDoc, type Loaded } from './api';
 import { toast } from './common';
+import { h, todayIso, fmtDate } from './dom';
 import { validateDoc } from '../../lib/invest/validate';
 import { emptyIps, type IpsDoc, type IpsRules, type IpsVersion, type IpsCrashRule, type InvestData } from '../../lib/invest/types';
 import { IPS_SECTIONS, IPS_SECTION_KEYS, ipsSectionTitle } from '../../lib/invest/ips-sections';
@@ -14,25 +15,9 @@ import { ASSET_CLASS_LABEL } from '../../lib/invest/labels';
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll(sel)] as T[];
 
-type Child = Node | string | number | null | undefined | false;
-function h(tag: string, attrs: Record<string, string | boolean | undefined> = {}, ...children: Child[]): HTMLElement {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === undefined || v === false) continue;
-    if (k === 'class') e.className = String(v);
-    else e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children) if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : String(c));
-  return e;
-}
 
 const NF1 = new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const fmtDate = (iso: string) => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
 const fmtDateTime = (iso: string) => new Intl.DateTimeFormat('ro-RO', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
-function todayIso() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 /** "1.234,5", "1234.5", "1 234,5" → number. Empty → undefined. Invalid → NaN. */
 function parseNum(s: string): number | undefined {
   const t = s.trim().replace(/\s/g, '');
@@ -138,10 +123,8 @@ function reviewBlock() {
       field('Luna revizuirii anuale', monthSelect('reviewMonth'))),
     h('p', { class: 'plan-hint' }, 'Din luna aleasă, Panoul îți amintește până salvezi o versiune nouă.'),
     h('div', { class: 'ips-row' },
-      field('Termen Declarația Unică: luna', monthSelect('taxMonth')),
-      field('ziua', input('taxDay', { inputmode: 'numeric' })),
-      field('Amintește-mi cu', input('taxRemind', { inputmode: 'numeric' }), 'zile înainte')),
-    h('p', { class: 'plan-hint' }, 'Termenul îl scrii tu, verificat pe site-ul ANAF; aplicația nu presupune o dată.'));
+      field('Declarația Unică: amintește-mi cu', input('taxRemind', { inputmode: 'numeric' }), 'zile înainte')),
+    h('p', { class: 'plan-hint' }, 'Lasă gol dacă nu vrei reamintirea. Termenul se ia din pagina ', h('a', { href: '/vault/invest/taxe/' }, 'Taxe'), ' (secțiunea „Termen”), unde îl confirmi o dată pe an.'));
 }
 
 const RULE_BLOCKS: Record<string, () => HTMLElement> = {
@@ -172,7 +155,7 @@ function fillEditor(sections: Record<string, string>, rules: IpsRules | undefine
   set('efMonths', numStr(r.emergencyFund?.months)); set('efExpenses', numStr(r.emergencyFund?.monthlyExpenses));
   for (const cb of $$<HTMLInputElement>('[name="efAccount"]', root)) cb.checked = !!r.emergencyFund?.accountIds.includes(cb.value);
   set('reviewMonth', r.reviewMonth ? String(r.reviewMonth) : '');
-  set('taxMonth', r.taxReturn ? String(r.taxReturn.month) : ''); set('taxDay', numStr(r.taxReturn?.day)); set('taxRemind', numStr(r.taxReturn?.remindDaysBefore));
+  set('taxRemind', r.taxReturn ? numStr(r.taxReturn.remindDaysBefore ?? 30) : '');
   const refSel = $<HTMLSelectElement>('[name="crashRef"]', root);
   const ref = r.crash?.referenceInstrumentId ?? '';
   if (ref && ![...refSel.options].some(o => o.value === ref)) refSel.append(h('option', { value: ref }, instName(ref)));
@@ -210,11 +193,8 @@ function readEditor(): { sections: Record<string, string>; rules?: IpsRules } | 
   }
 
   if (val('reviewMonth')) rules.reviewMonth = Number(val('reviewMonth'));
-  const taxDay = num('taxDay', 'Ziua termenului', 1, 31, true), remind = num('taxRemind', 'Zile înainte', 0, 366, true);
-  if (val('taxMonth') || taxDay !== undefined) {
-    if (!val('taxMonth') || taxDay === undefined) errors.push('Declarația Unică: completează și luna, și ziua (sau niciuna)');
-    else rules.taxReturn = { month: Number(val('taxMonth')), day: taxDay, ...(remind !== undefined ? { remindDaysBefore: remind } : {}) };
-  }
+  const remind = num('taxRemind', 'Zile înainte de Declarația Unică', 0, 366, true);
+  if (remind !== undefined) rules.taxReturn = { remindDaysBefore: remind };
 
   const crashRules: IpsCrashRule[] = [];
   for (const row of $$('.ips-crash-row', root)) {

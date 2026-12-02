@@ -27,6 +27,8 @@ https://:worker.:account.workers.dev/*
   Cache-Control: public, max-age=604800
 /theme-init.js
   Cache-Control: public, max-age=86400
+/invest-init.js
+  Cache-Control: public, max-age=86400
 
 # The OG image is fetched by LinkedIn/X/Facebook crawlers from other origins
 /assets/og-image.png

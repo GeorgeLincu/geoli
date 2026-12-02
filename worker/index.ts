@@ -18,7 +18,7 @@ import { createShareToken, verifyShareToken, MAX_SHARE_HOURS } from './share';
 import { APP_HTML, APP_CSS, APP_JS, pageHtml } from './ui';
 import { listPosts, getPost, savePost, deletePost, validate, HttpError } from './posts';
 import { handleContact } from './contact';
-import { baseHeaders, APP_CSP, respond, json, error, html } from './http';
+import { baseHeaders, respond, json, error, html } from './http';
 import { isInvestPath, handleInvest, INVEST_PREFIX } from './invest';
 import { runMarketUpdate } from './market';
 import { runHistoryBackfill, runAlerts, cronHistoryBudget } from './alerts';
@@ -351,7 +351,8 @@ async function handleShare(request: Request, env: Env, url: URL) {
   const expired = () => html(pageHtml('Link expired', '<p>This share link is invalid or has expired. Ask the sender for a new one.</p>'), 410);
   if (!env.SHARE_SECRET) return expired();
   const key = await verifyShareToken(url.pathname.slice('/s/'.length), env.SHARE_SECRET);
-  if (!key) return expired();
+  // invest/ is never shareable (creation already refuses it; this also covers any old or forged-key token)
+  if (!key || reserved(key)) return expired();
   const res = await serveObject(env, request, key, { forceDownload: !url.searchParams.has('view') });
   return res.status === 404 ? expired() : res;
 }
@@ -361,6 +362,8 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname === '/vault' || url.pathname.startsWith('/vault/')) return await handleVault(request, env, url);
+      // //vault/…, /VAULT/…, /Vault/…: never hand these to the static assets (the private pages live in dist/vault/)
+      if (/^\/+vault(\/|$)/i.test(url.pathname)) return error(404, 'Not found');
       if (url.pathname.startsWith('/s/')) return await handleShare(request, env, url);
       if (url.pathname.startsWith('/media/')) return await handleMedia(request, env, url);
       if (url.pathname === '/api/contact') return await handleContact(request, env, url);
