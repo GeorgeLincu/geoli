@@ -7,7 +7,7 @@
 // Files: invest/snapshots/<year>-12-31.json. The values are computed in the browser (same code as the report
 // page) and saved here; the Worker only validates and stores them.
 import type { Env } from './index';
-import { error, json } from './http';
+import { error, json, sameEtag, setEtag } from './http';
 import { pruneOldest } from './store';
 import { validateSnapshot, MAX_SNAPSHOT_BYTES } from '../src/lib/invest/validate';
 import { snapshotKey, SNAPSHOT_PREFIX } from '../src/lib/invest/snapshots';
@@ -51,7 +51,7 @@ export async function handleSnapshotsApi(request: Request, env: Env, sub: string
     const obj = await env.VAULT.get(key);
     if (!obj) return json({ exists: false, doc: null });
     const res = json({ exists: true, doc: JSON.parse(await obj.text()) });
-    res.headers.set('ETag', obj.httpEtag);
+    setEtag(res, obj.httpEtag);
     return res;
   }
 
@@ -68,7 +68,7 @@ export async function handleSnapshotsApi(request: Request, env: Env, sub: string
     if (problems.length) return json({ error: 'Invalid document', problems }, 422);
 
     const current = await env.VAULT.head(key);
-    if (current && ifMatch !== current.httpEtag) return error(412, 'The snapshot changed since you loaded it — reload and try again');
+    if (current && !sameEtag(ifMatch, current.httpEtag)) return error(412, 'The snapshot changed since you loaded it — reload and try again');
     if (!current && ifMatch) return error(412, 'The snapshot changed since you loaded it — reload and try again');
     const body = JSON.stringify(doc);
     const put = await env.VAULT.put(key, body, {
@@ -78,7 +78,7 @@ export async function handleSnapshotsApi(request: Request, env: Env, sub: string
     if (!put) return error(412, 'The snapshot changed since you loaded it — reload and try again');
     await backup(env, year, body);
     const res = json({ ok: true, saved: put.uploaded.toISOString() });
-    res.headers.set('ETag', put.httpEtag);
+    setEtag(res, put.httpEtag);
     return res;
   }
 

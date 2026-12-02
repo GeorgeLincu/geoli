@@ -25,11 +25,14 @@ async function fail(res: Response): Promise<never> {
   throw new ApiError(res.status, msg, body.problems);
 }
 
+/** The document's version tag: our own header first (the edge can weaken the standard ETag). */
+const etagOf = (res: Response) => res.headers.get('X-Doc-Etag') ?? res.headers.get('ETag');
+
 export async function loadDoc<N extends DocName>(name: N): Promise<Loaded<N>> {
   const res = await fetch(`/vault/api/invest/${name}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
   if (!res.ok) return fail(res);
   const body = (await res.json()) as { exists: boolean; doc: DocMap[N]; saved?: string };
-  return { ...body, etag: res.headers.get('ETag') };
+  return { ...body, etag: etagOf(res) };
 }
 
 /** Saves and returns the new state. Throws ApiError (412 = saved elsewhere in the meantime). */
@@ -40,7 +43,7 @@ export async function saveDoc<N extends DocName>(name: N, loaded: Loaded<N>, doc
   const res = await fetch(`/vault/api/invest/${name}`, { method: 'PUT', headers, body: JSON.stringify(doc) });
   if (!res.ok) return fail(res);
   const body = (await res.json()) as { saved: string };
-  return { doc, exists: true, etag: res.headers.get('ETag'), saved: body.saved };
+  return { doc, exists: true, etag: etagOf(res), saved: body.saved };
 }
 
 // ─── Market data (Phase 3 store) ───
@@ -85,7 +88,7 @@ export async function saveSnapshot(doc: YearSnapshot, etag: string | null): Prom
   if (etag) headers['If-Match'] = etag; else headers['If-None-Match'] = '*';
   const res = await fetch(`/vault/api/invest/snapshots/${doc.year}`, { method: 'PUT', headers, body: JSON.stringify(doc) });
   if (!res.ok) return fail(res);
-  return res.headers.get('ETag');
+  return etagOf(res);
 }
 
 // ─── Read-only, once per page load (the dashboard cards share these instead of fetching the same files) ───
