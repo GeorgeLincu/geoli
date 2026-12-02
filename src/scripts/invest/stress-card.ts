@@ -45,13 +45,15 @@ function writeInputs(s: Shocks) {
   }
 }
 
+const lossText = (loss: number, share: number) => (loss > 0.5 ? ` · −${eur(loss)} (${pct(share)})` : ' · fără pierdere');
+
 function render(ctx: StressContext, s: Shocks) {
   const nw = stressTest(ctx.netWorth, s);
   const port = stressTest(partsFromClasses(ctx.portfolio), s);
   const kpis = byId('stKpis')!;
   const tiles = [
-    kpi('Avere netă după', eur(nw.after), { hero: true, note: `acum ${eur(nw.before)} · −${eur(nw.loss)} (${pct(nw.lossPct)})`, cls: nw.loss > 0.5 ? 'is-down' : '' }),
-    kpi('Portofoliu după', eur(port.after), { note: `acum ${eur(port.before)} · −${eur(port.loss)}`, cls: port.loss > 0.5 ? 'is-down' : '' }),
+    kpi('Avere netă după', eur(nw.after), { hero: true, note: `acum ${eur(nw.before)}${lossText(nw.loss, nw.lossPct)}`, cls: nw.loss > 0.5 ? 'is-down' : '' }),
+    kpi('Portofoliu după', eur(port.after), { note: `acum ${eur(port.before)}${lossText(port.loss, port.lossPct)}`, cls: port.loss > 0.5 ? 'is-down' : '' }),
   ];
   const fiNow = ctx.fiFor(port.before), fiAfter = ctx.fiFor(port.after);
   if (fiNow && fiAfter) {

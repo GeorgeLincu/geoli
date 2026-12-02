@@ -25,7 +25,7 @@ const TOC = [
   ['costuri', 'Costuri'],
   ['simulare', 'Ce-ar fi dacă'],
   ['rutine', 'Rutine: lunar, anual, la scăderi'],
-  ['date', 'Datele tale și siguranța'],
+  ['date', 'Datele tale și siguranța (export, restaurare, mod discret)'],
   ['limite', 'Limite și ce nu face'],
   ['probleme', 'Probleme frecvente'],
 ];
@@ -61,15 +61,16 @@ const TOC = [
       <li><b>Portofoliu → Alocare → „Ținta ta de alocare”</b>: procentele tale și banda de toleranță (ex. ±5 puncte).</li>
       <li><b>Plan</b>: vârsta, contribuția lunară, cheltuielile dorite la pensie, SWR, inflația → „Salvează”.</li>
       <li><b>IPS</b>: îți scrii politica (doar tu scrii textul) și regulile verificabile → „Salvează ca versiune nouă”.</li>
-      <li><b>Taxe → Parametri fiscali</b>: „Încarcă valorile cercetate pentru anul ales”, le verifici cu sursa lângă fiecare, apoi „Confirmă toate valorile anului”. Până confirmi, calculele apar marcate „neconfirmat”.</li>
+      <li><b>Taxe → Parametri fiscali</b>: „Încarcă valorile cercetate pentru anul ales”, le verifici cu sursa lângă fiecare, apoi „Confirmă toate valorile anului”. Până confirmi, calculele apar marcate „neconfirmat”. Tot aici, la „Termen”, e <b>singurul loc</b> unde se setează termenul Declarației Unice; IPS-ul, Panoul și e-mailurile îl citesc de aici.</li>
       <li><b>Scăderi → Alerte pe e-mail</b>: pornești ce vrei, îți pui pragurile, „Trimite e-mail de test”.</li>
       <li>Opțional: <b>Avere netă</b> (cash, imobil, datorii), <b>Calendar</b> (dividende așteptate), <b>Costuri</b> (TER-ul fondurilor).</li>
+      <li><b>Date și copii → „Descarcă exportul”</b>: o primă copie a tuturor datelor, păstrată în afara site-ului.</li>
     </ol>
   </section>
 
   <section class="inv-card gd" id="harta">
     <h2 class="inv-h2">Harta secțiunilor</h2>
-    <p>Meniul are patru grupe. Pe telefon apare ca „Secțiune: …”.</p>
+    <p>Meniul are cinci grupe. Pe telefon apare ca „Secțiune: …”. Sus, lângă „Temă”, butonul <b>Discret</b> ascunde sumele.</p>
     <div class="gd-scroll"><table class="gd-table">
       <thead><tr><th scope="col">Grupa</th><th scope="col">Pagina</th><th scope="col">La ce folosește</th></tr></thead>
       <tbody>
@@ -87,6 +88,7 @@ const TOC = [
         <tr><td><a href="/vault/invest/taxe/">Taxe</a></td><td>Impozit, CASS, fișa pentru Declarația Unică</td></tr>
         <tr><td><a href="/vault/invest/costuri/">Costuri</a></td><td>Comisioane și TER, cât te costă în timp</td></tr>
         <tr><td><a href="/vault/invest/simulare/">Ce-ar fi dacă</a></td><td>Ce se întâmplă dacă retragi o sumă azi</td></tr>
+        <tr><td>Date</td><td><a href="/vault/invest/date/">Date și copii</a></td><td>Export, restaurare, copii de siguranță automate</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -96,6 +98,7 @@ const TOC = [
     <ul>
       <li><b>Cifrele principale</b>: avere netă (și în lei, plus luni de fond de urgență), valoarea portofoliului (fără Pilon 2/3), progresul spre FI, ani până la FI, randamentul de la 1 ianuarie, cea mai mare abatere de la țintă, încasările din următoarele 30 de zile, ultima actualizare a prețurilor.</li>
       <li><b>De verificat</b>: o singură listă de alerte — regulile din IPS (bandă depășită, fond de urgență, contribuție lunară, revizuire), pragurile tale de scădere atinse, prețuri care nu s-au mai actualizat.</li>
+      <li><b>Test de stres</b>: „Acțiuni −20 %” sau „−40 %” arată pe loc averea netă, portofoliul și progresul FI după o scădere bruscă. În „Scăderi pe fiecare clasă” pui și alte procente (obligațiuni, Pilon 2/3, imobiliare); se țin minte pe dispozitivul acesta. Dacă ai reguli la căderi în IPS, vezi ce ți-ai scris pentru o astfel de scădere.</li>
       <li><b>Ce cumpăr luna asta</b>: împarte contribuția lunară (din IPS, altfel din Plan; o poți schimba) spre ce e sub țintă, fără să vândă nimic, în unități întregi la prețul de azi. Apasă „Recalculează” după ce schimbi suma.</li>
       <li><b>Prețuri și cursuri</b>: „Actualizează acum” (cel mult o dată la 5 minute), prețul fiecărui instrument și un preț manual pe o zi anume.</li>
     </ul>
@@ -172,7 +175,7 @@ const TOC = [
       <li>Graficul „Sub apă” arată cât a fost sub maximul de până atunci, cu pragurile tale ca linii punctate, plus cele mai mari 5 scăderi (vârf, minim, recuperare, durată).</li>
       <li><b>Pragurile tale</b> (ex. −10%, −20%, −30%) și, opțional, suma în plus pe care ți-ai propus s-o cumperi la fiecare. Rândurile care au atins un prag sunt evidențiate. Dacă în IPS ai reguli la căderi pentru un instrument de referință, pentru acela se folosesc cele din IPS.</li>
       <li>Istoricul lung se descarcă automat câte puțin; „Descarcă istoricul lipsă” grăbește procesul (max. 5 instrumente pe click, o dată pe minut).</li>
-      <li><b>Alerte pe e-mail</b> (toate oprite la început): prag de scădere atins (o singură dată pe prag, se rearmează după revenire), prețuri care nu se actualizează, termenul Declarației Unice, scadențe Tezaur/Fidelis. E-mailul conține doar nume și procente; sume și prețuri numai dacă bifezi „Include prețuri și sume”. „Salvează setările”, apoi „Trimite e-mail de test”.</li>
+      <li><b>Alerte pe e-mail</b> (toate oprite la început): prag de scădere atins (o singură dată pe prag, se rearmează după revenire), prețuri care nu se actualizează, termenul Declarației Unice (data vine din Taxe → „Termen”), scadențe Tezaur/Fidelis. E-mailul conține doar nume și procente; sume și prețuri numai dacă bifezi „Include prețuri și sume”. „Salvează setările”, apoi „Trimite e-mail de test”.</li>
     </ul>
     <p class="gd-note">Pagina arată cifre și regulile tale; nu face recomandări de cumpărare.</p>
   </section>
@@ -203,7 +206,7 @@ const TOC = [
     <ul>
       <li>Pagina are doar titluri și întrebări; <b>textul îl scrii tu</b>. „Salvează ciorna” păstrează lucrul neterminat (nu se aplică).</li>
       <li>„Salvează ca versiune nouă” (cu o notă despre ce s-a schimbat) → versiunea cu data cea mai nouă e cea în vigoare.</li>
-      <li><b>Reguli verificabile</b>: bandă de rebalansare, fond de urgență (luni, conturi), contribuția lunară (sumă, zi), luna revizuirii, termenul Declarației Unice, praguri la căderi pentru un instrument. Devin alerte pe Panou și apar în rapoarte.</li>
+      <li><b>Reguli verificabile</b>: bandă de rebalansare, fond de urgență (luni, conturi), contribuția lunară (sumă, zi), luna revizuirii, cu câte zile înainte să-ți amintească de Declarația Unică (data termenului vine din Taxe), praguri la căderi pentru un instrument. Devin alerte pe Panou și apar în rapoarte.</li>
       <li>„Ce s-a schimbat între două versiuni” compară versiunile; „Vizualizare pentru tipărire” → „Tipărește / PDF”.</li>
     </ul>
   </section>
@@ -240,6 +243,7 @@ const TOC = [
       <li><b>Fișă Declarația Unică</b>: sumele pe categorii, în lei, cu cursurile BNR folosite. „Tipărește / salvează PDF”. E un ajutor pentru completare, nu o declarație depusă.</li>
       <li><b>Estimare vânzare</b>: cât te costă în impozit + CASS o vânzare planificată.</li>
       <li><b>Parametri fiscali</b>: fiecare valoare are sursa oficială și data verificării. Când se schimbă legea: „Adaugă an (copiază ultimul)” și modifici doar ce s-a schimbat; anii vechi rămân neatinși.</li>
+      <li><b>Termenul Declarației Unice</b> (grupa „Termen”: luna și ziua) e un singur loc pentru toată secțiunea: reamintirea din IPS, alerta de pe Panou și e-mailul îl folosesc pe cel al anului de venit. Dacă nu ai încă parametri fiscali, se folosește 25 mai.</li>
     </ul>
     <p class="gd-note">Valorile au fost cercetate în noiembrie 2026 și sunt „neconfirmate” până le verifici tu. Pentru situații neclare, întreabă un consultant fiscal.</p>
   </section>
@@ -281,7 +285,12 @@ const TOC = [
     <h2 class="inv-h2">Datele tale și siguranța</h2>
     <ul>
       <li>Datele stau în contul tău Cloudflare (R2), în dosarul <code>invest/</code>, care nu apare în Vault → Files și nu poate fi distribuit prin link.</li>
-      <li>La fiecare salvare se păstrează automat o copie (ultimele 50 pentru fiecare document). Restaurarea din interfață nu e încă gata: dacă ai nevoie, mi-o ceri mie.</li>
+      <li>La fiecare salvare se păstrează automat o copie (ultimele 50 pentru fiecare document, 20 pentru fiecare instantaneu anual).</li>
+      <li><b>Export</b>: <a href="/vault/invest/date/">Date și copii</a> → (opțional bifezi datele de piață — acolo sunt și prețurile manuale —, starea alertelor sau toate copiile) → „Descarcă exportul (.json)”. Fișierul nu e criptat: ține-l într-un loc sigur, nu în e-mail.</li>
+      <li><b>Restaurare dintr-un export</b>: Date și copii → „Fișierul de export” → alegi fișierul → vezi tabelul „Ce s-ar schimba” (nou / se înlocuiește / identic) → „Restaurează” → confirmi. Se scriu doar fișierele din export; celelalte rămân cum sunt. Dacă un fișier e invalid, nu se scrie nimic.</li>
+      <li><b>Restaurare dintr-o copie automată</b>: Date și copii → secțiunea 3 → „Vezi ce s-ar schimba” pe rândul dorit → „Restaurează”.</li>
+      <li>Orice restaurare salvează întâi versiunea de acum ca „Punct de restaurare” (apare în aceeași listă), deci o poți anula restaurând acel punct.</li>
+      <li><b>Mod discret</b>: butonul „Discret” din antet estompează toate sumele (cifre, tabele, grafice) pe toate paginile. Se ține minte pe dispozitivul acesta; apeși din nou ca să le vezi. La tipărire sumele apar normal.</li>
       <li>Dacă ai pagina deschisă în două locuri și salvezi în ambele, a doua salvare e refuzată cu un mesaj („reîncarcă pagina”), ca să nu se piardă nimic.</li>
       <li>Spre exterior pleacă doar tickere (spre Yahoo) și cereri către BNR; niciodată sume sau date despre tine.</li>
     </ul>
@@ -293,7 +302,9 @@ const TOC = [
       <li>E un calculator personal, <b>nu consultanță</b> financiară sau fiscală.</li>
       <li>Prețurile Yahoo sunt neoficiale: pot lipsi sau întârzia (BVB mai ales). Atunci pui un preț manual.</li>
       <li>Netestate încă pe date reale: presetul Interactive Brokers, trimiterea e-mailurilor de pe Cloudflare, actualizarea automată de pe serverele Cloudflare.</li>
-      <li>Încă de făcut (faza „Întărire”): export/restaurare din interfață, „mod discret” (ascunde sumele), test de stres, un singur loc pentru termenul Declarației Unice (acum poate fi setat în Taxe, IPS și Alerte).</li>
+      <li>Testul de stres e doar aritmetică pe valorile de azi (o scădere bruscă, aceeași pe toată clasa); nu e o prognoză și nu modelează scăderea dobânzilor sau a cursului.</li>
+      <li>Modul discret ascunde sumele de pe ecran, nu le criptează: cine are acces la contul tău le poate vedea oprind modul.</li>
+      <li>Exportul include setările și datele; nu include fișiere din Vault → Files.</li>
     </ul>
   </section>
 
