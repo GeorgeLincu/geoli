@@ -20,6 +20,8 @@ describe('classifyPath', () => {
     expect(classifyPath('prices/2026.json')?.group).toBe('market');
     expect(classifyPath('history/vwce_1.json')?.group).toBe('market');
     expect(classifyPath('alerts-state.json')?.group).toBe('state');
+    expect(classifyPath('monthly.json')?.group).toBe('docs');
+    expect(classifyPath('monthly-state.json')?.group).toBe('state');
     expect(classifyPath('backups/data/2026-01-01T00-00-00-000Z.json')).toMatchObject({ group: 'backups', restorable: false });
     for (const bad of ['../data.json', 'people/x.json', 'data.json.bak', 'history/../../x.json', 'snapshots/2025-06-30.json', 'backups/../x']) {
       expect(classifyPath(bad)).toBeNull();

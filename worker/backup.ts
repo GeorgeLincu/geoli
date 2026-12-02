@@ -17,6 +17,7 @@ import {
   type ExportGroup, type ExportFile,
 } from '../src/lib/invest/backup';
 import { validateAlertSettings } from '../src/lib/invest/alerts';
+import { validateMonthlySettings } from '../src/lib/invest/monthly';
 
 const RESTORE_PREFIX = `${P}backups/restore/`;
 
@@ -104,7 +105,9 @@ export async function handleBackupApi(request: Request, env: Env, sub: string, u
     const written: string[] = [];
     for (const path of restoreOrder(plan.writes)) {
       let value = source.files[path];
-      if (path === 'alerts.json') value = validateAlertSettings(value).settings; // store the normalised form
+      // Store the normalised form of the e-mail settings, as their own save endpoints do
+      if (path === 'alerts.json') value = validateAlertSettings(value).settings;
+      if (path === 'monthly.json') value = validateMonthlySettings(value).settings;
       await env.VAULT.put(P + path, JSON.stringify(value), { httpMetadata: { contentType: 'application/json' } });
       written.push(path);
     }

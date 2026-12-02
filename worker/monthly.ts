@@ -21,19 +21,11 @@ import {
   withMonthlyDefaults, validateMonthlySettings, emptyMonthlyState, dueMonth, previousMonth, monthSummary, monthlyEmail,
   TEST_COOLDOWN_MS, type MonthlyState,
 } from '../src/lib/invest/monthly';
+import { INVEST_PREFIX as P, getJson, putJson } from './store';
 
-const P = 'invest/';
 const SETTINGS_KEY = `${P}monthly.json`;
 const STATE_KEY = `${P}monthly-state.json`;
 const PAGE = 'https://geoli.eu/vault/invest/rapoarte/';
-
-async function getJson<T>(env: Env, key: string): Promise<T | null> {
-  const obj = await env.VAULT.get(key);
-  if (!obj) return null;
-  try { return JSON.parse(await obj.text()) as T; } catch { return null; }
-}
-const putJson = (env: Env, key: string, value: unknown) =>
-  env.VAULT.put(key, JSON.stringify(value), { httpMetadata: { contentType: 'application/json' } });
 
 const ownerAddress = (env: Env) => emailList(env.INVEST_EMAILS)[0] ?? '';
 

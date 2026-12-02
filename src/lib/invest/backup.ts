@@ -3,15 +3,17 @@
 // An export is one JSON file:
 //   { format: "geoli-invest-export", version: 1, exportedAt, groups: [...], files: { "<path under invest/>": <JSON> } }
 // Groups:
-//   docs    — always: data.json, tax-rules.json, ips.json, alerts.json (e-mail settings), snapshots/<year>-12-31.json
+//   docs    — always: data.json (incl. real estate, journal, calendar…), tax-rules.json, ips.json, alerts.json and
+//             monthly.json (e-mail settings), snapshots/<year>-12-31.json
 //   market  — optional: fx/<year>.json, prices/<year>.json (also hold George's manual prices), history/*.json
-//   state   — optional: market-status.json, alerts-state.json (what was already sent, last runs)
+//   state   — optional: market-status.json, alerts-state.json, monthly-state.json (what was already sent, last runs)
 //   backups — optional, export only: everything under backups/ (never written back by a restore)
 // A restore writes only the files in the export (others stay as they are), after saving the current versions of those
 // files as a restore point in backups/restore/<time>.json (itself an export, so it can be restored the same way).
 import { DOC_NAMES, type DocName, type InvestData, type IpsDoc, type TaxRules, type YearSnapshot } from './types';
 import { validateDoc, validateSnapshot, MAX_DOC_BYTES, MAX_SNAPSHOT_BYTES } from './validate';
 import { validateAlertSettings } from './alerts';
+import { validateMonthlySettings } from './monthly';
 
 export const EXPORT_FORMAT = 'geoli-invest-export';
 export const EXPORT_VERSION = 1;
@@ -46,6 +48,7 @@ export function classifyPath(path: string): Kind | null {
     return { group: 'docs', kind: `doc:${name}`, label: DOC_LABEL[name], restorable: true };
   }
   if (path === 'alerts.json') return { group: 'docs', kind: 'alerts', label: 'Setări alerte e-mail', restorable: true };
+  if (path === 'monthly.json') return { group: 'docs', kind: 'monthly', label: 'Setări rezumat lunar pe e-mail', restorable: true };
   if ((m = new RegExp(`^snapshots/${YEAR}-12-31\\.json$`).exec(path))) return { group: 'docs', kind: 'snapshot', label: `Instantaneu 31.12.${m[1]}`, restorable: true };
   if ((m = new RegExp(`^fx/${YEAR}\\.json$`).exec(path))) return { group: 'market', kind: 'fx', label: `Cursuri BNR ${m[1]}`, restorable: true };
   if ((m = new RegExp(`^prices/${YEAR}\\.json$`).exec(path))) return { group: 'market', kind: 'prices', label: `Prețuri ${m[1]}`, restorable: true };
@@ -53,6 +56,7 @@ export function classifyPath(path: string): Kind | null {
   if ((m = new RegExp(`^history/(${SAFE_ID})\\.json$`).exec(path))) return { group: 'market', kind: 'history', label: `Istoric lung — ${m[1]}`, restorable: true };
   if (path === 'market-status.json') return { group: 'state', kind: 'state', label: 'Starea actualizării prețurilor', restorable: true };
   if (path === 'alerts-state.json') return { group: 'state', kind: 'state', label: 'Jurnalul alertelor trimise', restorable: true };
+  if (path === 'monthly-state.json') return { group: 'state', kind: 'state', label: 'Jurnalul rezumatelor lunare', restorable: true };
   if (path.startsWith('backups/') && /^[A-Za-z0-9_./-]{1,200}$/.test(path) && !path.includes('..')) {
     return { group: 'backups', kind: 'backup', label: 'Copie de siguranță', restorable: false };
   }
@@ -96,6 +100,10 @@ export function validateEntry(path: string, value: unknown, size: number): strin
     case 'alerts': {
       if (size > 20_000) return ['prea mare'];
       return validateAlertSettings(value).problems;
+    }
+    case 'monthly': {
+      if (size > 20_000) return ['prea mare'];
+      return validateMonthlySettings(value).problems;
     }
     case 'snapshot': {
       if (size > MAX_SNAPSHOT_BYTES) return ['prea mare'];
@@ -242,7 +250,7 @@ export function restoreOrder(paths: readonly string[]): string[] {
   const rank = (p: string) => {
     const i = DOC_NAMES.findIndex(n => p === `${n}.json`);
     if (i >= 0) return i;
-    return p === 'alerts.json' ? 10 : p.startsWith('snapshots/') ? 20 : 30;
+    return p === 'alerts.json' || p === 'monthly.json' ? 10 : p.startsWith('snapshots/') ? 20 : 30;
   };
   return [...paths].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 }
