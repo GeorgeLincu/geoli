@@ -1,0 +1,34 @@
+/* User guide page (/vault/invest/ghid/) */
+.gd-toc ol { columns: 2 220px; column-gap: 2rem; padding-left: 1.25rem; }
+.gd-toc li { break-inside: avoid; padding: 0.15rem 0; }
+.gd-toc a, .gd a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+
+.gd { scroll-margin-top: 5rem; line-height: 1.6; }
+.gd ul, .gd ol { padding-left: 1.25rem; display: grid; gap: 0.45rem; }
+.gd ul { list-style: disc; }
+.gd-steps { list-style: decimal; }
+.gd-h3 { font-size: 1rem; font-weight: 600; margin-top: 0.5rem; }
+.gd code, .gd kbd {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.86em;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 0.05rem 0.35rem;
+  overflow-wrap: anywhere;
+}
+.gd kbd { border-bottom-width: 2px; }
+.gd-note { color: var(--text-muted); font-size: 0.92rem; border-left: 3px solid var(--border-h); padding-left: 0.75rem; }
+
+.gd-dl { display: grid; gap: 0.6rem; }
+.gd-dl dt { font-weight: 600; }
+.gd-dl dd { margin: 0 0 0 1rem; color: var(--text-soft); }
+
+.gd-scroll { overflow-x: auto; }
+.gd-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.gd-table th, .gd-table td { text-align: left; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.gd-table th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+
+.inv-top a[aria-current="page"] { color: var(--text); }
+
+@media print {
+  .inv-top, .inv-nav, .inv-menu, .gd-toc { display: none !important; }
+  .gd { break-inside: avoid-page; border: 0; padding: 0.5rem 0; }
+  .gd a { color: inherit; text-decoration: none; }
+}

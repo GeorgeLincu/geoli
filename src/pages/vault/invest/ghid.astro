@@ -1,0 +1,311 @@
+---
+// User guide for the private investment section (Romanian). Static content, no script.
+// Keep it in sync with the pages when features change (docs/invest/PLAN.md lists them).
+import Invest from '../../../layouts/Invest.astro';
+import '../../../styles/invest-guide.css';
+
+const TOC = [
+  ['acces', 'Cum intri'],
+  ['start', 'Primii pași (în ordine)'],
+  ['harta', 'Harta secțiunilor'],
+  ['panou', 'Panou'],
+  ['portofoliu', 'Portofoliu'],
+  ['import', 'Import tranzacții (CSV)'],
+  ['preturi', 'Prețuri și cursuri automate'],
+  ['avere', 'Avere netă'],
+  ['calendar', 'Calendar venituri'],
+  ['scaderi', 'Scăderi de la maxim și alerte pe e-mail'],
+  ['plan', 'Plan & proiecție'],
+  ['pensie', 'Pensie & retragere'],
+  ['ips', 'IPS (politica de investiții)'],
+  ['imobiliare', 'Imobiliare'],
+  ['jurnal', 'Jurnal'],
+  ['rapoarte', 'Rapoarte anuale'],
+  ['taxe', 'Taxe România'],
+  ['costuri', 'Costuri'],
+  ['simulare', 'Ce-ar fi dacă'],
+  ['rutine', 'Rutine: lunar, anual, la scăderi'],
+  ['date', 'Datele tale și siguranța'],
+  ['limite', 'Limite și ce nu face'],
+  ['probleme', 'Probleme frecvente'],
+];
+---
+<Invest title="Ghid" active="ghid">
+  <h1 class="inv-h1">Ghid de utilizare</h1>
+  <p class="inv-lead">Ce știe să facă secțiunea Investiții, în ce ordine o configurezi și ce faci lunar și anual. Pentru tipărire: Ctrl+P.</p>
+
+  <nav class="inv-card gd-toc" aria-label="Cuprins">
+    <h2 class="inv-h2">Cuprins</h2>
+    <ol>{TOC.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}</ol>
+  </nav>
+
+  <section class="inv-card gd" id="acces">
+    <h2 class="inv-h2">Cum intri</h2>
+    <ul>
+      <li><b>De pe orice pagină a site-ului</b>: apeși tasta <kbd>g</kbd>, apoi <kbd>i</kbd> (în cel mult 1,5 secunde). Nu funcționează cât timp scrii într-un câmp.</li>
+      <li><b>Direct</b>: <code>geoli.eu/vault/invest/</code>.</li>
+      <li><b>Login</b>: Cloudflare îți cere adresa de e-mail și îți trimite un cod. Merge doar cu <b>george.lincu@gmail.com</b>; oricine altcineva (inclusiv Madalina) primește „Not found”.</li>
+      <li><b>Pe telefon</b>: deschizi pagina în browser → meniul browserului → „Adaugă pe ecranul principal”. Se deschide ca o aplicație. Pe iPhone îți cere o dată login-ul în interiorul aplicației.</li>
+      <li><b>Sus în dreapta</b>: <b>Ghid</b> (pagina asta), <b>Vault</b> (fișierele tale), <b>Temă</b> (luminos / întunecat), <b>Ieșire</b> (logout).</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="start">
+    <h2 class="inv-h2">Primii pași (în ordine)</h2>
+    <ol class="gd-steps">
+      <li><b>Panou</b> → jos, „Creează fișierul de date (gol)”. O singură dată.</li>
+      <li><b>Portofoliu → Conturi &amp; instrumente</b> → adaugi conturile (Interactive Brokers = „broker străin”, brokerul românesc, Tezaur/Fidelis, Pilon 2, Pilon 3, cash). Dacă imporți din CSV, poți sări peste instrumente: importul ți le propune.</li>
+      <li><b>Tranzacțiile</b>: le imporți (vezi <a href="#import">Import</a>) sau le adaugi una câte una în Portofoliu → Tranzacții.</li>
+      <li><b>Sursa de preț</b> pentru fiecare ETF/acțiune (Portofoliu → Conturi &amp; instrumente → Editează instrumentul → „Sursă preț”), de ex. <code>xetra:VWCE</code>. Vezi <a href="#preturi">Prețuri</a>.</li>
+      <li><b>Panou → „Actualizează acum”</b>: aduce cursurile BNR pentru anii tranzacțiilor tale și prețurile. Apoi se actualizează singur în fiecare zi lucrătoare, seara.</li>
+      <li><b>Portofoliu → Alocare → „Ținta ta de alocare”</b>: procentele tale și banda de toleranță (ex. ±5 puncte).</li>
+      <li><b>Plan</b>: vârsta, contribuția lunară, cheltuielile dorite la pensie, SWR, inflația → „Salvează”.</li>
+      <li><b>IPS</b>: îți scrii politica (doar tu scrii textul) și regulile verificabile → „Salvează ca versiune nouă”.</li>
+      <li><b>Taxe → Parametri fiscali</b>: „Încarcă valorile cercetate pentru anul ales”, le verifici cu sursa lângă fiecare, apoi „Confirmă toate valorile anului”. Până confirmi, calculele apar marcate „neconfirmat”.</li>
+      <li><b>Scăderi → Alerte pe e-mail</b>: pornești ce vrei, îți pui pragurile, „Trimite e-mail de test”.</li>
+      <li>Opțional: <b>Avere netă</b> (cash, imobil, datorii), <b>Calendar</b> (dividende așteptate), <b>Costuri</b> (TER-ul fondurilor).</li>
+    </ol>
+  </section>
+
+  <section class="inv-card gd" id="harta">
+    <h2 class="inv-h2">Harta secțiunilor</h2>
+    <p>Meniul are patru grupe. Pe telefon apare ca „Secțiune: …”.</p>
+    <div class="gd-scroll"><table class="gd-table">
+      <thead><tr><th scope="col">Grupa</th><th scope="col">Pagina</th><th scope="col">La ce folosește</th></tr></thead>
+      <tbody>
+        <tr><td>Acum</td><td><a href="/vault/invest/">Panou</a></td><td>Cifrele importante, alerte, ce cumperi luna asta, prețuri</td></tr>
+        <tr><td rowspan="4">Ce am</td><td><a href="/vault/invest/portofoliu/">Portofoliu</a></td><td>Conturi, instrumente, tranzacții, poziții, alocare, câștiguri</td></tr>
+        <tr><td><a href="/vault/invest/avere/">Avere netă</a></td><td>Tot ce ai și datorezi, fond de urgență</td></tr>
+        <tr><td><a href="/vault/invest/calendar/">Calendar</a></td><td>Dividende, cupoane, scadențe pe luni</td></tr>
+        <tr><td><a href="/vault/invest/oportunitati/">Scăderi</a></td><td>Cât e sub maxim fiecare ETF; alertele pe e-mail</td></tr>
+        <tr><td rowspan="5">Planuri</td><td><a href="/vault/invest/plan/">Plan</a></td><td>Proiecție, număr FI, Monte Carlo, scenarii</td></tr>
+        <tr><td><a href="/vault/invest/pensie/">Pensie</a></td><td>Cum retragi banii la pensie și cât rezistă</td></tr>
+        <tr><td><a href="/vault/invest/ips/">IPS</a></td><td>Politica ta de investiții, cu versiuni</td></tr>
+        <tr><td><a href="/vault/invest/imobiliare/">Imobiliare</a></td><td>Credit, plăți anticipate, chirie vs cumpărare</td></tr>
+        <tr><td><a href="/vault/invest/jurnal/">Jurnal</a></td><td>De ce ai luat o decizie și cum a ieșit</td></tr>
+        <tr><td rowspan="4">Analize</td><td><a href="/vault/invest/rapoarte/">Rapoarte</a></td><td>Raport pe fiecare an, PDF, rezumat lunar</td></tr>
+        <tr><td><a href="/vault/invest/taxe/">Taxe</a></td><td>Impozit, CASS, fișa pentru Declarația Unică</td></tr>
+        <tr><td><a href="/vault/invest/costuri/">Costuri</a></td><td>Comisioane și TER, cât te costă în timp</td></tr>
+        <tr><td><a href="/vault/invest/simulare/">Ce-ar fi dacă</a></td><td>Ce se întâmplă dacă retragi o sumă azi</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="inv-card gd" id="panou">
+    <h2 class="inv-h2">Panou</h2>
+    <ul>
+      <li><b>Cifrele principale</b>: avere netă (și în lei, plus luni de fond de urgență), valoarea portofoliului (fără Pilon 2/3), progresul spre FI, ani până la FI, randamentul de la 1 ianuarie, cea mai mare abatere de la țintă, încasările din următoarele 30 de zile, ultima actualizare a prețurilor.</li>
+      <li><b>De verificat</b>: o singură listă de alerte — regulile din IPS (bandă depășită, fond de urgență, contribuție lunară, revizuire), pragurile tale de scădere atinse, prețuri care nu s-au mai actualizat.</li>
+      <li><b>Ce cumpăr luna asta</b>: împarte contribuția lunară (din IPS, altfel din Plan; o poți schimba) spre ce e sub țintă, fără să vândă nimic, în unități întregi la prețul de azi. Apasă „Recalculează” după ce schimbi suma.</li>
+      <li><b>Prețuri și cursuri</b>: „Actualizează acum” (cel mult o dată la 5 minute), prețul fiecărui instrument și un preț manual pe o zi anume.</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="portofoliu">
+    <h2 class="inv-h2">Portofoliu</h2>
+    <p>Totul se calculează din tranzacții. Data de sus („Evaluare la”) îți arată portofoliul la orice zi din trecut.</p>
+    <dl class="gd-dl">
+      <dt>Poziții</dt><dd>Cantitate, cost mediu ponderat, preț, valoare în EUR și RON, câștig nerealizat. Lângă preț: <b>piață</b> (preț automat sau corectat), <b>nominal</b> (titluri de stat), <b>cost</b> (nu există preț).</dd>
+      <dt>Tranzacții</dt><dd>Adaugi / editezi / ștergi. Tipuri: cumpărare, vânzare, dividend, dobândă, comision, depunere, retragere, transfer. Butoane „Exportă CSV” și „Importă CSV”.</dd>
+      <dt>Alocare</dt><dd>Graficul clasă → regiune → instrument, actual vs țintă cu benzi, <b>Rebalansare prin contribuții</b> (scrii suma, „Calculează”) și <b>Ținta ta de alocare</b>.</dd>
+      <dt>Titluri de stat</dt><dd>Scadențele Tezaur/Fidelis (pune la instrument cuponul, scadența și valoarea nominală).</dd>
+      <dt>Pilon 2/3</dt><dd>Valori introduse de tine din când în când (din extrasul fondului).</dd>
+      <dt>Conturi &amp; instrumente</dt><dd>Lista conturilor și a instrumentelor; aici setezi sursa de preț și TER-ul.</dd>
+      <dt>Cursuri &amp; prețuri</dt><dd>Ultimul curs BNR, cursuri manuale (folosite doar unde lipsește BNR) și corecții manuale de preț.</dd>
+      <dt>Câștiguri &amp; venituri</dt><dd>Pe an: vânzările cu câștigul în lei (cost la cursul BNR din ziua cumpărării, încasare la cursul din ziua vânzării), dividende și dobânzi.</dd>
+    </dl>
+  </section>
+
+  <section class="inv-card gd" id="import">
+    <h2 class="inv-h2">Import tranzacții (CSV)</h2>
+    <p>Portofoliu → Tranzacții → „Importă CSV”. Fișierul e citit doar în browserul tău; pe server ajung numai tranzacțiile pe care le confirmi.</p>
+    <ol class="gd-steps">
+      <li><b>Fișierul și formatul</b>: alegi fișierul; separatorul (virgulă, punct și virgulă, tab) și zecimalele se detectează. Alegi ordinea datei dacă e ambiguă (ex. 05.03.2024).</li>
+      <li><b>Ce înseamnă fiecare coloană</b>: spui care coloană e data, tipul, tickerul/ISIN/numele, cantitatea, prețul, moneda, comisionul, impozitul reținut, suma, contul. Apoi traduci valorile din coloana „tip” (ex. „BUY” → cumpărare) și din „cont”. „Salvează presetul” ca data viitoare să fie un singur click.</li>
+      <li><b>Instrumente noi</b>: ce nu există încă e propus pentru creare; verifici clasa, regiunea, moneda și, dacă vrei, sursa de preț.</li>
+      <li><b>Previzualizare</b>: rânduri noi, duplicate (nebifate, nu se importă de două ori), erori cu motivul. „Importă” salvează totul o dată și face automat o copie de rezervă.</li>
+    </ol>
+    <h3 class="gd-h3">De unde iei fișierul</h3>
+    <ul>
+      <li><b>Interactive Brokers (recomandat, e sursa oficială)</b>: Performance &amp; Reports → Flex Queries → la „Activity Flex Query” apeși „+” → secțiunea <b>Trades</b> → bifezi câmpurile ClientAccountID, TradeDate, Symbol, Description, ISIN, CurrencyPrimary, Buy/Sell, Quantity, TradePrice, IBCommission → Format: CSV → Save. Apoi „Run” cu perioada dorită (IBKR limitează de obicei o rulare la un an: rulezi pe fiecare an). În import alegi presetul „Interactive Brokers”, marcat „neverificat pe un fișier real” până îl încercăm pe al tău. Dividendele și impozitul reținut sunt în altă secțiune IBKR (Cash Transactions) și nu sunt acoperite de preset.</li>
+      <li><b>Google Sheets</b>: deschizi foaia → File → Download → „Comma-separated values (.csv)” (descarcă doar tab-ul deschis). Coloanele pot avea orice nume: le potrivești la pasul 2.</li>
+      <li><b>Google Finance</b>: dacă portofoliul tău de acolo are opțiune de descărcare, merge la fel; dacă nu, copiezi tranzacțiile într-un Google Sheet cu coloanele de mai jos și îl descarci ca CSV.</li>
+      <li><b>Șablon simplu</b> (același format ca „Exportă CSV”, ca să-l recunoască presetul aplicației): <code>data;tip;cont;instrument;ticker;isin;cantitate;pret;suma;moneda;comision;impozit_retinut;cont_destinatie;nota;id</code>. Tipuri: <code>buy, sell, dividend, interest, fee, deposit, withdrawal, transfer</code>. Lași goale coloanele care nu se aplică.</li>
+    </ul>
+    <p class="gd-note">Sfat: importă întâi un fișier mic (2–3 rânduri) ca să verifici că totul arată corect, apoi restul. Duplicatele sunt recunoscute, deci poți reimporta fără grijă.</p>
+  </section>
+
+  <section class="inv-card gd" id="preturi">
+    <h2 class="inv-h2">Prețuri și cursuri automate</h2>
+    <ul>
+      <li><b>Cursuri BNR</b> (EUR, USD, GBP, CHF): în fiecare zi lucrătoare, plus istoricul pentru anii în care ai tranzacții. Weekend/sărbători = ultimul curs publicat.</li>
+      <li><b>Prețuri</b> (închiderea zilei, de pe Yahoo Finance): rulează în zilele lucrătoare la ~19:45 și ~23:30 ora României.</li>
+      <li><b>Sursa de preț</b> a unui instrument: <code>bursa:ticker</code> — <code>xetra:VWCE</code>, <code>lse:VWRA</code>, <code>us:AAPL</code>, <code>bvb:TLV</code>, <code>ams:IWDA</code>, <code>mil:…</code>, <code>par:…</code>, <code>swx:…</code>, sau <code>yahoo:SIMBOL</code> exact. Gol = fără preț automat.</li>
+      <li><b>Corecție manuală</b>: Portofoliu → Cursuri &amp; prețuri → „Corecții manuale de preț” (sau din Panou). Actualizarea automată nu o suprascrie niciodată. O ștergi și revine prețul automat.</li>
+      <li>Dacă un preț are mai mult de 5 zile, Panoul îl arată ca „vechi”.</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="avere">
+    <h2 class="inv-h2">Avere netă</h2>
+    <ul>
+      <li>Portofoliul vine automat din tranzacții (nu îl reintroduci). Tu adaugi <b>Alte active</b> (cont curent, economii, locuință, mașină…) și <b>Datorii</b> (credit ipotecar, credit, card), fiecare cu valori datate („Valori în timp” → „Adaugă valoarea”). O valoare rămâne valabilă până la următoarea; 0 = vândut / achitat.</li>
+      <li><b>Fond de urgență</b>: cheltuielile lunare (aici sau din IPS) → câte luni acoperi cu banii marcați „Fond de urgență”.</li>
+      <li>Vezi: total EUR/RON, lichid vs ilichid, datorii / active, evoluția în timp.</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="calendar">
+    <h2 class="inv-h2">Calendar venituri</h2>
+    <ul>
+      <li>Pe luni, în trecut și viitor: <b>cupoane</b> și <b>scadențe</b> Tezaur/Fidelis, <b>dividende așteptate</b>, <b>alte încasări</b> planificate și ce ai <b>încasat</b> efectiv.</li>
+      <li><b>Dividende așteptate</b>: pentru fiecare instrument alegi „manual” (lunile plății și suma pe unitate) sau „ca anul trecut” (repetă plățile primite). Nimic nu e inventat.</li>
+      <li>Sume brute, impozit estimat (din Taxe) și nete; EUR sau RON.</li>
+      <li><b>De reinvestit</b>: pe o scadență apeși marcajul și poți cere un e-mail cu N zile înainte (cere ca alertele pe e-mail să fie pornite).</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="scaderi">
+    <h2 class="inv-h2">Scăderi de la maxim și alerte pe e-mail</h2>
+    <ul>
+      <li>Pentru fiecare instrument cu preț automat: ultimul preț, <b>maximul istoric</b> și <b>maximul pe 52 de săptămâni</b> (cu data), <b>cu câte procente e sub</b> fiecare, cea mai mare scădere istorică. Comuți măsurarea între maximul istoric și cel pe 52 de săptămâni.</li>
+      <li>Graficul „Sub apă” arată cât a fost sub maximul de până atunci, cu pragurile tale ca linii punctate, plus cele mai mari 5 scăderi (vârf, minim, recuperare, durată).</li>
+      <li><b>Pragurile tale</b> (ex. −10%, −20%, −30%) și, opțional, suma în plus pe care ți-ai propus s-o cumperi la fiecare. Rândurile care au atins un prag sunt evidențiate. Dacă în IPS ai reguli la căderi pentru un instrument de referință, pentru acela se folosesc cele din IPS.</li>
+      <li>Istoricul lung se descarcă automat câte puțin; „Descarcă istoricul lipsă” grăbește procesul (max. 5 instrumente pe click, o dată pe minut).</li>
+      <li><b>Alerte pe e-mail</b> (toate oprite la început): prag de scădere atins (o singură dată pe prag, se rearmează după revenire), prețuri care nu se actualizează, termenul Declarației Unice, scadențe Tezaur/Fidelis. E-mailul conține doar nume și procente; sume și prețuri numai dacă bifezi „Include prețuri și sume”. „Salvează setările”, apoi „Trimite e-mail de test”.</li>
+    </ul>
+    <p class="gd-note">Pagina arată cifre și regulile tale; nu face recomandări de cumpărare.</p>
+  </section>
+
+  <section class="inv-card gd" id="plan">
+    <h2 class="inv-h2">Plan &amp; proiecție</h2>
+    <ul>
+      <li><b>Datele tale</b>: vârsta, capitalul (din portofoliu sau manual), contribuția lunară și cât crește pe an, anii de investit, cheltuielile dorite la pensie (în banii de azi), SWR, inflația.</li>
+      <li><b>Ipoteze</b>: randament și volatilitate pe clase de active, ponderile din ținta ta.</li>
+      <li><b>Rezultat</b>: numărul FI (cheltuieli ÷ SWR), Coast FI, ani până la FI; proiecția în „Bani de azi” sau „Nominal”.</li>
+      <li><b>Monte Carlo</b>: probabilitatea de succes și intervalul p10–p90; „Altă sămânță” rulează alte scenarii aleatoare. Modul „bootstrap” folosește randamente istorice pe care le lipești tu.</li>
+      <li><b>Senzitivitate</b>: ce îți mută cel mai mult vârsta FI. <b>Scenarii</b>: „Salvează ca scenariu” și compari.</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="pensie">
+    <h2 class="inv-h2">Pensie &amp; retragere</h2>
+    <ul>
+      <li>Ia datele din Plan (nu le reintroduci). Alegi strategia: sumă constantă (SWR), <b>Guyton-Klinger</b> (praguri de tăiere/creștere), <b>VPW</b>, <b>Podea și plafon</b>; toate rulează pe aceleași piețe simulate, ca să le compari corect.</li>
+      <li><b>Alte venituri la pensie</b>: Pilon 2, Pilon 3, pensia de stat, altele — sume nete, de la ce vârstă.</li>
+      <li><b>Glidepath / bond tent</b>: alocarea pe vârste („Adaugă punct”).</li>
+      <li>Rezultat: soldul în pensie (p10/p50/p90), venitul pe an în banii de azi și după taxe, probabilitatea să rămâi fără bani, moștenirea mediană.</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="ips">
+    <h2 class="inv-h2">IPS (politica de investiții)</h2>
+    <ul>
+      <li>Pagina are doar titluri și întrebări; <b>textul îl scrii tu</b>. „Salvează ciorna” păstrează lucrul neterminat (nu se aplică).</li>
+      <li>„Salvează ca versiune nouă” (cu o notă despre ce s-a schimbat) → versiunea cu data cea mai nouă e cea în vigoare.</li>
+      <li><b>Reguli verificabile</b>: bandă de rebalansare, fond de urgență (luni, conturi), contribuția lunară (sumă, zi), luna revizuirii, termenul Declarației Unice, praguri la căderi pentru un instrument. Devin alerte pe Panou și apar în rapoarte.</li>
+      <li>„Ce s-a schimbat între două versiuni” compară versiunile; „Vizualizare pentru tipărire” → „Tipărește / PDF”.</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="imobiliare">
+    <h2 class="inv-h2">Imobiliare</h2>
+    <ul>
+      <li>„+ Oportunitate nouă” (locuință sau de închiriat): preț, avans %, costuri, credit (dobândă fixă N ani, apoi IRCC + marjă, scenarii IRCC), asigurări.</li>
+      <li><b>Plăți anticipate</b> (o dată sau recurente; reduc durata sau rata) și „merită?” față de a investi aceiași bani.</li>
+      <li>Randament la închiriere sau <b>cumpăr vs chirie</b>; „Comparație” între 2–3 oportunități; grafic și CSV cu ratele lunare.</li>
+      <li>„Am cumpărat” adaugă locuința și creditul în Avere netă. „Parametri”: „Încarcă valorile cercetate” și le confirmi (comision la plata anticipată, impozit chirii, grad de îndatorare).</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="jurnal">
+    <h2 class="inv-h2">Jurnal</h2>
+    <p>„Notă nouă”: data, titlul, de ce ai luat decizia, opțional tranzacția și instrumentul legate. Mai târziu completezi „Cum a ieșit”. Notele unui an apar în raportul acelui an.</p>
+  </section>
+
+  <section class="inv-card gd" id="rapoarte">
+    <h2 class="inv-h2">Rapoarte anuale</h2>
+    <ul>
+      <li><b>Rapoarte</b>: lista anilor și valoarea la sfârșitul fiecăruia. Instantaneul de 31 decembrie se salvează automat când deschizi pagina după ce s-a încheiat anul.</li>
+      <li><b>Raportul unui an</b>: valoare la început/sfârșit, bani depuși, câștig de piață, dividende, comisioane, taxe, randament ponderat în timp (TWR) și în bani (XIRR), randament real (scrii tu inflația anului și sursa), cascadă, hartă cu randamente lunare, scăderi, alocare vs țintă, respectarea IPS, progres FI, avere netă, notele din jurnal. „Tipărește / PDF”.</li>
+      <li><b>Indice de referință</b>: alegi un instrument (ex. un ETF global) și vezi diferența față de el.</li>
+      <li><b>Rezumat lunar pe e-mail</b> (oprit la început): în prima zi lucrătoare a lunii, randamentul lunii trecute, schimbarea averii, progresul FI; sumele doar dacă bifezi „Include sume”. „Trimite acum un test”.</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="taxe">
+    <h2 class="inv-h2">Taxe România</h2>
+    <ul>
+      <li><b>Calcul pe an</b>: câștigul net de la brokerul străin (IBKR) cu pierderile reportate, impozitul reținut de brokerul românesc, dividende și dobânzi (Tezaur/Fidelis scutite), creditul fiscal pentru impozitul reținut în străinătate, <b>CASS</b> (în ce prag ești), total și rata efectivă.</li>
+      <li><b>Fișă Declarația Unică</b>: sumele pe categorii, în lei, cu cursurile BNR folosite. „Tipărește / salvează PDF”. E un ajutor pentru completare, nu o declarație depusă.</li>
+      <li><b>Estimare vânzare</b>: cât te costă în impozit + CASS o vânzare planificată.</li>
+      <li><b>Parametri fiscali</b>: fiecare valoare are sursa oficială și data verificării. Când se schimbă legea: „Adaugă an (copiază ultimul)” și modifici doar ce s-a schimbat; anii vechi rămân neatinși.</li>
+    </ul>
+    <p class="gd-note">Valorile au fost cercetate în noiembrie 2026 și sunt „neconfirmate” până le verifici tu. Pentru situații neclare, întreabă un consultant fiscal.</p>
+  </section>
+
+  <section class="inv-card gd" id="costuri">
+    <h2 class="inv-h2">Costuri</h2>
+    <p>Comisioanele la broker pe ani, TER-ul fiecărui fond pe care îl deții (îl scrii o dată, „Salvează TER-urile”), costul total pe an și cât valorează portofoliul cu și fără aceste costuri peste N ani.</p>
+  </section>
+
+  <section class="inv-card gd" id="simulare">
+    <h2 class="inv-h2">Ce-ar fi dacă</h2>
+    <p>Scrii o sumă de retras azi și din ce cont/instrument. Vezi ce s-ar vinde, câștigul, impozitul și CASS în plus, cât primești net, alocarea înainte/după și anii până la FI. Nu se salvează nimic.</p>
+  </section>
+
+  <section class="inv-card gd" id="rutine">
+    <h2 class="inv-h2">Rutine</h2>
+    <h3 class="gd-h3">Lunar (10 minute)</h3>
+    <ol class="gd-steps">
+      <li>Imporți / adaugi tranzacțiile lunii (contribuția, dividendele).</li>
+      <li>Panou → „De verificat” și „Ce cumpăr luna asta”.</li>
+      <li>Pilon 2/3: din când în când, valoarea din extras.</li>
+    </ol>
+    <h3 class="gd-h3">Anual</h3>
+    <ol class="gd-steps">
+      <li><b>Ianuarie</b>: Rapoarte → anul încheiat → scrii inflația anului, verifici, „Tipărește / PDF”.</li>
+      <li><b>Ianuarie</b>: Taxe → Parametri fiscali → anul nou („Adaugă an”), verifici salariul minim și cotele, confirmi.</li>
+      <li><b>Până la 25 mai</b>: Taxe → Fișă Declarația Unică pentru anul trecut → completezi declarația în SPV.</li>
+      <li><b>Luna revizuirii din IPS</b>: recitești IPS-ul, salvezi o versiune nouă dacă s-a schimbat ceva.</li>
+    </ol>
+    <h3 class="gd-h3">Când scade bursa</h3>
+    <ol class="gd-steps">
+      <li>Scăderi → vezi cât e sub maxim fiecare instrument și ce prag ai atins.</li>
+      <li>IPS → recitești regulile tale pentru căderi.</li>
+      <li>Jurnal → notezi ce decizi și de ce.</li>
+    </ol>
+  </section>
+
+  <section class="inv-card gd" id="date">
+    <h2 class="inv-h2">Datele tale și siguranța</h2>
+    <ul>
+      <li>Datele stau în contul tău Cloudflare (R2), în dosarul <code>invest/</code>, care nu apare în Vault → Files și nu poate fi distribuit prin link.</li>
+      <li>La fiecare salvare se păstrează automat o copie (ultimele 50 pentru fiecare document). Restaurarea din interfață nu e încă gata: dacă ai nevoie, mi-o ceri mie.</li>
+      <li>Dacă ai pagina deschisă în două locuri și salvezi în ambele, a doua salvare e refuzată cu un mesaj („reîncarcă pagina”), ca să nu se piardă nimic.</li>
+      <li>Spre exterior pleacă doar tickere (spre Yahoo) și cereri către BNR; niciodată sume sau date despre tine.</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="limite">
+    <h2 class="inv-h2">Limite și ce nu face</h2>
+    <ul>
+      <li>E un calculator personal, <b>nu consultanță</b> financiară sau fiscală.</li>
+      <li>Prețurile Yahoo sunt neoficiale: pot lipsi sau întârzia (BVB mai ales). Atunci pui un preț manual.</li>
+      <li>Netestate încă pe date reale: presetul Interactive Brokers, trimiterea e-mailurilor de pe Cloudflare, actualizarea automată de pe serverele Cloudflare.</li>
+      <li>Încă de făcut (faza „Întărire”): export/restaurare din interfață, „mod discret” (ascunde sumele), test de stres, un singur loc pentru termenul Declarației Unice (acum poate fi setat în Taxe, IPS și Alerte).</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="probleme">
+    <h2 class="inv-h2">Probleme frecvente</h2>
+    <dl class="gd-dl">
+      <dt>„Lipsește cursul EUR→RON la …”</dt><dd>Cursurile BNR pentru anul acela nu s-au descărcat încă: Panou → „Actualizează acum”, apoi reîncarci pagina.</dd>
+      <dt>O poziție arată „cost” în loc de „piață”</dt><dd>Instrumentul nu are sursă de preț sau nu s-a descărcat încă. Setează „Sursă preț” sau pune un preț manual.</dd>
+      <dt>„Datele s-au schimbat între timp”</dt><dd>Ai salvat din alt tab sau de pe telefon. Reîncarcă pagina și refă ultima modificare.</dd>
+      <dt>„Prea des — încearcă din nou”</dt><dd>„Actualizează acum” merge o dată la 5 minute.</dd>
+      <dt>Nu primesc e-mailuri</dt><dd>Verifică în Scăderi → Alerte că „Alerte pe e-mail” e pornit, trimite un e-mail de test și uită-te și în Spam.</dd>
+      <dt>„Not found” când intru</dt><dd>Te-ai logat cu altă adresă. „Ieșire”, apoi intri din nou cu george.lincu@gmail.com.</dd>
+    </dl>
+  </section>
+</Invest>
