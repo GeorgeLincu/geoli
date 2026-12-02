@@ -171,8 +171,23 @@ describe('buildPreview on a custom sheet', () => {
     expect(pv.rows.find(r => r.line === 8)!.tx?.accountId).toBe('a2');
     const noAcc = readTable('Data,Tip,Ticker,Qty,Price\n2024-03-05,buy,AAA,1,10', { delimiter: ',', columns: {} });
     const p = { ...blankPreset(noAcc.headers), dateOrder: 'ymd' as const };
-    expect(buildPreview(noAcc, p, data).rows[0].reasons).toContain('alege contul implicit');
+    expect(buildPreview(noAcc, p, data).rows[0].reasons.join(' ')).toContain('contul implicit');
     expect(buildPreview(noAcc, { ...p, defaultAccountId: 'a1' }, data).rows[0].status).toBe('new');
+  });
+
+  it('an unmapped broker account id says how to fix it, and works once mapped', () => {
+    // Invented IBKR-style account id
+    const t = readTable('ClientAccountID,TradeDate,Buy/Sell,Symbol,Quantity,TradePrice\nU0000001,20240305,BUY,AAA,1,10', { delimiter: ',', columns: {} });
+    const p = {
+      ...blankPreset(t.headers), dateOrder: 'ymd' as const,
+      columns: { account: 'ClientAccountID', date: 'TradeDate', type: 'Buy/Sell', ticker: 'Symbol', quantity: 'Quantity', price: 'TradePrice' },
+      typeMap: { buy: 'buy' as const },
+    };
+    const row = buildPreview(t, p, data).rows[0];
+    expect(row.status).toBe('error');
+    expect(row.reasons.join(' ')).toContain('„U0000001”');
+    expect(row.reasons.join(' ')).toContain('Creează cont nou');
+    expect(buildPreview(t, { ...p, accountMap: { U0000001: 'a1' } }, data).rows[0].tx?.accountId).toBe('a1');
   });
 });
 

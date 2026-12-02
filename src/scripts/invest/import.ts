@@ -6,14 +6,14 @@ import { toast } from './common';
 import { h, fmtDate } from './dom';
 import { validateDoc } from '../../lib/invest/validate';
 import {
-  CURRENCIES, IMPORT_FIELDS, TX_TYPES, emptyData,
-  type Currency, type ImportField, type ImportPreset, type Instrument, type InvestData, type TxType,
+  ACCOUNT_TYPES, CURRENCIES, IMPORT_FIELDS, TX_TYPES, emptyData,
+  type Account, type AccountType, type Currency, type ImportField, type ImportPreset, type Instrument, type InvestData, type TxType,
 } from '../../lib/invest/types';
 import {
   BUILTIN_PRESETS, DEFAULT_TYPE_MAP, FIELD_LABEL, applyImport, blankPreset, buildPreview, distinctValues,
   findNewInstruments, missingColumns, readTable, type InstrumentProposal, type Preview, type RowStatus, type Table,
 } from '../../lib/invest/import';
-import { ASSET_CLASS_LABEL, REGION_LABEL, TX_TYPE_LABEL } from '../../lib/invest/labels';
+import { ACCOUNT_TYPE_LABEL, ASSET_CLASS_LABEL, REGION_LABEL, TX_TYPE_LABEL } from '../../lib/invest/labels';
 
 // ─── Helpers ───
 
@@ -205,8 +205,37 @@ function renderMapping() {
       renderAll();
     });
     const auto = data.accounts.find(a => a.name.trim().toLowerCase() === v.trim().toLowerCase());
-    return h('tr', {}, h('td', {}, v, auto && !preset.accountMap?.[v] ? h('span', { class: 'pf-tag pf-tag--ok imp-gap' }, 'potrivit') : null), h('td', {}, s));
+    const mapped = preset.accountMap?.[v] && data.accounts.some(a => a.id === preset.accountMap![v]);
+    const cell = h('td', {}, s);
+    if (!mapped && !auto) {
+      // Nothing to pick yet (e.g. an IBKR account id like U1234567 and no matching account in the app)
+      const btn = h('button', { type: 'button', class: 'inv-btn imp-gap' }, 'Creează cont nou');
+      btn.addEventListener('click', () => btn.replaceWith(newAccountForm(v)));
+      cell.append(btn);
+    }
+    return h('tr', {}, h('td', {}, v, auto && !preset.accountMap?.[v] ? h('span', { class: 'pf-tag pf-tag--ok imp-gap' }, 'potrivit') : null), cell);
   }), preset.columns.account ? 'Coloana e goală.' : 'Fără coloană de cont: se folosește contul implicit.');
+}
+
+/** Inline form to create an app account for a value found in the file's account column, then map it. */
+function newAccountForm(fileValue: string) {
+  const looksIbkr = /^[UF]\d{5,}$/i.test(fileValue) || /interactive|ibkr/i.test(preset.name ?? '');
+  const name = h('input', { class: 'pf-input', maxlength: '120', value: looksIbkr ? 'Interactive Brokers' : fileValue, 'aria-label': 'Numele contului' }) as HTMLInputElement;
+  const type = select(ACCOUNT_TYPES.map(t => [t, ACCOUNT_TYPE_LABEL[t]] as [string, string]), 'foreign_broker', { 'aria-label': 'Tipul contului' });
+  const cur = select(CURRENCIES.map(c => [c, c] as [string, string]), 'EUR', { 'aria-label': 'Moneda de bază a contului' });
+  const ok = h('button', { type: 'button', class: 'inv-btn inv-btn--primary' }, 'Salvează contul');
+  ok.addEventListener('click', async () => {
+    const n = name.value.trim();
+    if (!n) { toast('Scrie un nume pentru cont.', 'err'); return; }
+    const acc: Account = { id: newId(), name: n, type: type.value as AccountType, currency: cur.value as Currency };
+    const next = structuredClone(data);
+    next.accounts.push(acc);
+    if (await save(next, `Contul „${n}” a fost creat.`)) {
+      preset.accountMap = { ...(preset.accountMap ?? {}), [fileValue]: acc.id };
+      renderAll();
+    }
+  });
+  return h('div', { class: 'imp-newacc' }, name, type, cur, ok);
 }
 
 function onMapChange(ev: Event) {
@@ -369,6 +398,7 @@ async function save(next: InvestData, ok: string): Promise<boolean> {
   try {
     loaded = await saveDoc('data', loaded, next);
     data = next;
+    showCounts();
     toast(ok);
     return true;
   } catch (e) {
@@ -433,12 +463,16 @@ async function deletePreset() {
 
 // ─── Start ───
 
+function showCounts() {
+  $('#loadState').textContent = `Registru: ${data.accounts.length} conturi, ${data.instruments.length} instrumente, ${data.transactions.length} tranzacții.`;
+}
+
 async function init() {
   const state = $('#loadState');
   try {
     loaded = await loadDoc('data');
     data = loaded.doc;
-    state.textContent = `Registru: ${data.accounts.length} conturi, ${data.instruments.length} instrumente, ${data.transactions.length} tranzacții.`;
+    showCounts();
   } catch (e) {
     state.textContent = (e as Error).message;
     toast((e as Error).message, 'err');

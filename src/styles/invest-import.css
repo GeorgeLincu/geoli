@@ -14,3 +14,7 @@
 #mapCard[hidden], #instCard[hidden], #previewCard[hidden] { display: none; }
 .imp-reason { white-space: normal; }
 .imp-reason small { font-size: 0.78rem; opacity: 0.85; }
+
+/* Inline "Creează cont nou" in the account mapping table */
+.imp-newacc { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.imp-newacc .pf-input { min-width: 0; flex: 1 1 9rem; }
