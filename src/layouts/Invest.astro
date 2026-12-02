@@ -11,7 +11,7 @@ interface Props {
 }
 const { title, active } = Astro.props;
 
-// Navigation in groups (now · what I have · plans · reports · data). Wide screens: one row with dividers;
+// Navigation in groups (now · what I have · plans · analyses · data). Wide screens: one row with dividers;
 // phones: a <details> menu (no JS) with the current page in the summary.
 const NAV_GROUPS = [
   { label: 'Acum', items: [
@@ -27,10 +27,14 @@ const NAV_GROUPS = [
     { key: 'plan',       label: 'Plan',       href: '/vault/invest/plan/' },
     { key: 'pensie',     label: 'Pensie',     href: '/vault/invest/pensie/' },
     { key: 'ips',        label: 'IPS',        href: '/vault/invest/ips/' },
+    { key: 'imobiliare', label: 'Imobiliare', href: '/vault/invest/imobiliare/' },
+    { key: 'jurnal',     label: 'Jurnal',     href: '/vault/invest/jurnal/' },
   ] },
-  { label: 'Rapoarte', items: [
+  { label: 'Analize', items: [
     { key: 'rapoarte',   label: 'Rapoarte',   href: '/vault/invest/rapoarte/' },
     { key: 'taxe',       label: 'Taxe',       href: '/vault/invest/taxe/' },
+    { key: 'costuri',    label: 'Costuri',    href: '/vault/invest/costuri/' },
+    { key: 'simulare',   label: 'Ce-ar fi dacă', href: '/vault/invest/simulare/' },
   ] },
   { label: 'Date', items: [
     { key: 'date',       label: 'Date și copii', href: '/vault/invest/date/' },
@@ -47,6 +51,15 @@ const current = NAV_GROUPS.flatMap(g => g.items).find(i => i.key === active);
   <meta name="color-scheme" content="dark light" />
   <title>{title} · Investiții · GeoLi</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <!-- Home-screen app: the manifest is behind the owner check (credentials needed); icons are the public site icons.
+       No service worker: nothing is stored on the phone, every page comes fresh from the server. -->
+  <link rel="manifest" href="/vault/invest/manifest.webmanifest" crossorigin="use-credentials" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <meta name="theme-color" content="#08090f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Investiții" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
   <script is:inline src="/theme-init.js"></script>
   <script is:inline src="/invest-init.js"></script>
@@ -55,6 +68,7 @@ const current = NAV_GROUPS.flatMap(g => g.items).find(i => i.key === active);
   <header class="inv-top">
     <a href="/vault/invest/" class="inv-logo">GeoLi<span>.</span> <small>Investiții</small></a>
     <span class="inv-spacer"></span>
+    <a class="inv-btn inv-btn--ghost" href="/vault/invest/ghid/" aria-current={active === 'ghid' ? 'page' : undefined}>Ghid</a>
     <a class="inv-btn inv-btn--ghost" href="/vault/">Vault</a>
     <button class="inv-btn inv-btn--ghost" id="discreetToggle" type="button" aria-pressed="false" title="Ascunde sumele de pe ecran (ține minte pe acest dispozitiv)">Discret</button>
     <button class="inv-btn inv-btn--ghost" id="themeToggle" type="button" aria-label="Schimbă tema" title="Schimbă tema">Temă</button>

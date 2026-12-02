@@ -2,7 +2,7 @@
 //
 //   /vault/invest/*            pages built by Astro (dist/vault/invest/), served only after the owner check
 //   /vault/api/invest/<doc>    GET / PUT one JSON document in R2: invest/<doc>.json  (doc = data | tax-rules | ips)
-//   /vault/api/invest/market/*, alerts/*, snapshots/*, backup/*   see market.ts, alerts.ts, snapshots.ts, backup.ts
+//   /vault/api/invest/market/*, alerts/*, snapshots/*, monthly/*, backup/*   see the file of the same name
 //
 // Everyone else (other admins, editors) gets the same 404 as an unknown path.
 // R2 keys under invest/ are hidden from the Files view (see index.ts).
@@ -17,6 +17,7 @@ import { handleAlertsApi } from './alerts';
 import { handleSnapshotsApi } from './snapshots';
 import { handleBackupApi } from './backup';
 import { INVEST_PREFIX, pruneOldest } from './store';
+import { handleMonthlyApi } from './monthly';
 
 export { INVEST_PREFIX };
 const BACKUPS_KEPT = 50;
@@ -43,6 +44,9 @@ export async function handleInvest(request: Request, env: Env, url: URL, user: U
   }
   if (path === '/vault/api/invest/backup' || path.startsWith('/vault/api/invest/backup/')) {
     return handleBackupApi(request, env, path.slice('/vault/api/invest/backup'.length).replace(/^\//, ''), url);
+  }
+  if (path === '/vault/api/invest/monthly' || path.startsWith('/vault/api/invest/monthly/')) {
+    return handleMonthlyApi(request, env, path.slice('/vault/api/invest/monthly'.length).replace(/^\//, ''));
   }
   if (path.startsWith('/vault/api/invest/')) return handleApi(request, env, path.slice('/vault/api/invest/'.length));
 
