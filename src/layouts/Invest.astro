@@ -64,6 +64,7 @@ const current = NAV_GROUPS.flatMap(g => g.items).find(i => i.key === active);
   <header class="inv-top">
     <a href="/vault/invest/" class="inv-logo">GeoLi<span>.</span> <small>Investiții</small></a>
     <span class="inv-spacer"></span>
+    <a class="inv-btn inv-btn--ghost" href="/vault/invest/ghid/" aria-current={active === 'ghid' ? 'page' : undefined}>Ghid</a>
     <a class="inv-btn inv-btn--ghost" href="/vault/">Vault</a>
     <button class="inv-btn inv-btn--ghost" id="themeToggle" type="button" aria-label="Schimbă tema" title="Schimbă tema">Temă</button>
     <a class="inv-btn inv-btn--ghost" href="/cdn-cgi/access/logout">Ieșire</a>
