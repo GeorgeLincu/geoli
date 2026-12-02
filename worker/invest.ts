@@ -9,7 +9,7 @@
 import type { Env } from './index';
 import type { User } from './auth';
 import { emailList } from './auth';
-import { baseHeaders, error, json } from './http';
+import { baseHeaders, error, json, sameEtag, setEtag } from './http';
 import { isDocName, validateDoc, MAX_DOC_BYTES } from '../src/lib/invest/validate';
 import { emptyDoc } from '../src/lib/invest/types';
 import { handleMarketApi } from './market';
@@ -103,7 +103,7 @@ async function handleApi(request: Request, env: Env, name: string) {
 
     // Optimistic concurrency: the client must prove it saw the current version
     const current = await env.VAULT.head(key);
-    if (current && ifMatch !== current.httpEtag) return conflict();
+    if (current && !sameEtag(ifMatch, current.httpEtag)) return conflict();
     if (!current && ifMatch) return conflict();
 
     const body = JSON.stringify(doc);
@@ -122,10 +122,7 @@ async function handleApi(request: Request, env: Env, name: string) {
 
 const conflict = () => error(412, 'The document changed since you loaded it — reload and try again');
 
-function withEtag(res: Response, etag: string | null) {
-  if (etag) res.headers.set('ETag', etag);
-  return res;
-}
+const withEtag = setEtag;
 
 /** Keep a copy of every save; prune to the newest BACKUPS_KEPT per document. */
 async function backup(env: Env, name: string, body: string) {
