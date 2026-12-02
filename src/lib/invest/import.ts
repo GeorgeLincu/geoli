@@ -475,7 +475,9 @@ export function buildPreview(
 
     const accText = get(ctx, cells, 'account');
     const accountId = accText ? resolveAccount(ctx, accText) : preset.defaultAccountId && data.accounts.some(a => a.id === preset.defaultAccountId) ? preset.defaultAccountId : null;
-    if (!accountId) reasons.push(accText ? `contul „${accText}” nu e asociat cu un cont din aplicație` : 'alege contul implicit');
+    if (!accountId) reasons.push(accText
+      ? `contul „${accText}” din fișier nu e asociat cu un cont din aplicație (pasul 2, „Valorile din coloana cont”: alege contul sau „Creează cont nou”)`
+      : 'nu e ales un cont (pasul 2: alege coloana „Cont” sau contul implicit)');
 
     const ref = rowRef(ctx, cells);
     const inst = instrumentKey(ref) ? matchInstrument(ref, instruments) : undefined;
