@@ -326,9 +326,9 @@ export interface NetWorthDoc {
 /** Fields a CSV column can be mapped to by the transaction import. */
 export type ImportField =
   | 'date' | 'type' | 'ticker' | 'isin' | 'name' | 'quantity' | 'price' | 'currency'
-  | 'fees' | 'withheldTax' | 'amount' | 'account' | 'toAccount' | 'note';
+  | 'fees' | 'withheldTax' | 'amount' | 'account' | 'toAccount' | 'note' | 'status';
 export const IMPORT_FIELDS: readonly ImportField[] = [
-  'date', 'type', 'ticker', 'isin', 'name', 'quantity', 'price', 'currency', 'fees', 'withheldTax', 'amount', 'account', 'toAccount', 'note',
+  'date', 'type', 'ticker', 'isin', 'name', 'quantity', 'price', 'currency', 'fees', 'withheldTax', 'amount', 'account', 'toAccount', 'note', 'status',
 ];
 
 /** A named CSV column mapping, so the next import of the same file layout is one click. */
@@ -353,6 +353,10 @@ export interface ImportPreset {
   defaultAccountId?: string;
   /** Currency used when neither the row nor the instrument gives one */
   defaultCurrency?: Currency;
+  /** Order-status values (lower-case) whose rows are imported; any other status is skipped. Empty/missing = no filter. */
+  statusKeep?: string[];
+  /** Buy/sell: when price × quantity differs from the total by more than 0.5%, use total ÷ quantity (e.g. bonds quoted in % of nominal) */
+  priceFromAmount?: boolean;
 }
 
 export interface PricePoint {

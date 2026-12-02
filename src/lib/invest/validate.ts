@@ -135,6 +135,7 @@ const importPreset = record({
   headerRow: [num, false], columns: [importColumns, true],
   typeMap: [strMap(oneOf([...TX_TYPES, 'skip'])), true], typeFromSign: [bool, false],
   accountMap: [strMap(id), false], defaultAccountId: [id, false], defaultCurrency: [oneOf(CURRENCIES), false],
+  statusKeep: [list(str(80), 50), false], priceFromAmount: [bool, false],
 });
 
 const month = (v: unknown, p: string, e: string[]) => {
