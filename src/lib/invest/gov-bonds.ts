@@ -33,6 +33,8 @@ export interface BondFlow {
   currency: Currency;
   kind: 'coupon' | 'principal';
   amount: number;
+  /** Units held (the amount is units × face value [× coupon / frequency]) */
+  quantity: number;
 }
 
 const addMonths = (iso: string, months: number) => {
@@ -63,10 +65,10 @@ export function bondCashflows(data: InvestData, ledger: Ledger, from: string): B
       for (let k = 0; k < 12 * 100; k += step) {
         const d = addMonths(inst.maturity, -k);
         if (d <= from) break;
-        out.push({ date: d, instrumentId: inst.id, accountId: p.accountId, currency: inst.currency, kind: 'coupon', amount: (nominal * inst.coupon) / f });
+        out.push({ date: d, instrumentId: inst.id, accountId: p.accountId, currency: inst.currency, kind: 'coupon', amount: (nominal * inst.coupon) / f, quantity: p.quantity });
       }
     }
-    out.push({ date: inst.maturity, instrumentId: inst.id, accountId: p.accountId, currency: inst.currency, kind: 'principal', amount: nominal });
+    out.push({ date: inst.maturity, instrumentId: inst.id, accountId: p.accountId, currency: inst.currency, kind: 'principal', amount: nominal, quantity: p.quantity });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.instrumentId.localeCompare(b.instrumentId));
 }

@@ -220,7 +220,7 @@ function renderSummary() {
   set('eur', money0(valuation.totalEur, '€'));
   set('ron', money0(valuation.totalRon, 'lei'));
   const unreal = valuation.holdings.reduce((s, x) => {
-    if (x.unrealized === undefined || x.basis !== 'market') return s;
+    if (x.unrealized === undefined || (x.basis !== 'market' && x.basis !== 'face')) return s;
     const r = fx.rate(x.currency, asOf), e = fx.rate('EUR', asOf);
     return r && e ? s + (x.unrealized * r.ron) / e.ron : s;
   }, 0);
@@ -234,7 +234,7 @@ function renderSummary() {
   const msgs: string[] = [];
   if (valuation.missingFx.length) msgs.push(`Lipsesc cursuri valutare pentru: ${valuation.missingFx.join(', ')} (la ${fmtDate(asOf)} sau înainte). Cursurile BNR se iau automat în zilele lucrătoare (sau apasă „Actualizează acum” în Panou); altfel adaugă-le în „Cursuri & prețuri”. Până atunci acele valori nu intră în total.`);
   const noPrice = valuation.holdings.filter(x => x.basis === 'cost').length;
-  if (noPrice) msgs.push(`${noPrice} ${noPrice === 1 ? 'poziție nu are' : 'poziții nu au'} preț; sunt evaluate la cost.`);
+  if (noPrice) msgs.push(`${noPrice} ${noPrice === 1 ? 'poziție nu are' : 'poziții nu au'} preț, deci ${noPrice === 1 ? 'este evaluată la cost și câștigul ei nerealizat apare' : 'sunt evaluate la cost și câștigul lor nerealizat apare'} 0. Pune „Sursă preț” la instrument (ex. bvb:TICKER pentru BVB, xetra:VWCE) și apasă „Actualizează acum” în Panou, sau adaugă un preț manual în „Cursuri & prețuri”.`);
   const txWarn = new Map<string, number>();
   for (const w of ledger.warnings) txWarn.set(w.message, (txWarn.get(w.message) ?? 0) + 1);
   for (const [m, c] of [...txWarn].slice(0, 6)) msgs.push(c > 1 ? `${m} (${c} tranzacții)` : m);
@@ -827,9 +827,12 @@ const freqOf = (id: string) => data.calendar?.bonds?.find(b => b.instrumentId ==
 
 function renderBondData() {
   const curOpts = (v: string) => ['EUR', 'RON', 'USD', 'GBP', 'CHF'].map(c => h('option', { value: c, selected: c === v }, c));
-  const rows = govBonds().map(i => {
+  const showAll = $<HTMLInputElement>('#bondShowAll').checked;
+  const heldOf = (id: string) => ledger.positions.filter(p => p.instrumentId === id).reduce((s, p) => s + p.quantity, 0);
+  const rows = govBonds().filter(i => showAll || heldOf(i.id) > 0).map(i => {
     const hint = parseRoBondTicker(i.ticker);
-    const held = ledger.positions.filter(p => p.instrumentId === i.id).reduce((s, p) => s + p.quantity, 0);
+    const held = heldOf(i.id);
+    const yearly = i.coupon !== undefined && i.faceValue !== undefined ? held * i.faceValue * i.coupon : null;
     return h('tr', { 'data-bond': i.id },
       td(h('span', {}, i.ticker ?? '', h('br'), h('small', { class: 'inv-muted' }, i.name))),
       num(qty(held)),
@@ -839,10 +842,14 @@ function renderBondData() {
       h('td', {}, h('input', { class: 'pf-input pf-num', name: 'faceValue', inputmode: 'decimal', value: i.faceValue !== undefined ? String(i.faceValue).replace('.', ',') : '', 'aria-label': `Valoare nominală pe unitate ${i.name}` })),
       h('td', {}, h('select', { class: 'pf-input', name: 'freq', 'aria-label': `Plăți de cupon pe an ${i.name}` },
         ...[1, 2, 4, 12].map(f => h('option', { value: String(f), selected: f === freqOf(i.id) }, String(f))))),
+      h('td', { class: 'num', title: 'unități deținute × nominal / unitate × cupon %' },
+        yearly !== null ? money(yearly, i.currency) : '—',
+        yearly !== null ? h('br') : null,
+        yearly !== null ? h('small', { class: 'inv-muted' }, `${qty(held)} × ${money(i.faceValue)} × ${NF2.format(i.coupon! * 100)}%`) : null),
       td(hint ? `${hint.maturityMonth.slice(5)}/${hint.maturityMonth.slice(0, 4)} · ${hint.currency}` : '—'),
     );
   });
-  table($('#bondDataTable'), ['Titlu', ['Deții', 'num'], 'Moneda', 'Scadență', 'Cupon % / an', 'Nominal / unitate', 'Plăți / an', 'Din ticker'], rows,
+  table($('#bondDataTable'), ['Titlu', ['Deții (unități)', 'num'], 'Moneda', 'Scadență', 'Cupon % / an', 'Nominal / unitate', 'Plăți / an', ['Cupon / an (calculat)', 'num'], 'Din ticker'], rows,
     'Niciun titlu de stat. Un instrument apare aici dacă are clasa „Titluri de stat” sau un ticker de forma R3202AE.');
   $('#bondSaveBtn').hidden = rows.length === 0;
   $('#bondFillBtn').hidden = rows.length === 0;
@@ -901,9 +908,9 @@ function renderBondFlows() {
     'Nicio încasare viitoare: completează mai sus scadența, cuponul și valoarea nominală.');
   const until = new Date(`${asOf}T00:00:00Z`); until.setUTCFullYear(until.getUTCFullYear() + 1);
   const limit = until.toISOString().slice(0, 10);
-  table($('#bondNextTable'), ['Data', 'Titlu', 'Cont', 'Ce', ['Sumă', 'num']],
+  table($('#bondNextTable'), ['Data', 'Titlu', 'Cont', 'Ce', ['Unități', 'num'], ['Sumă', 'num']],
     flows.filter(f => f.date <= limit).map(f => h('tr', {}, td(fmtDate(f.date)), td(instName(f.instrumentId)), td(accName(f.accountId)),
-      td(f.kind === 'coupon' ? 'Cupon' : 'Scadență (principal)'), num(money(f.amount, f.currency)))),
+      td(f.kind === 'coupon' ? 'Cupon' : 'Scadență (principal)'), num(qty(f.quantity)), num(money(f.amount, f.currency)))),
     'Nicio încasare în următoarele 12 luni.');
 }
 
@@ -1073,6 +1080,7 @@ function wire() {
   $('#bulkAccountBtn').addEventListener('click', () => { void bulkAccount(); });
   $('#bulkDeleteBtn').addEventListener('click', () => { void bulkDelete(); });
   $('#bondFillBtn').addEventListener('click', fillBondsFromTicker);
+  $('#bondShowAll').addEventListener('change', renderBondData);
   $('#bondSaveBtn').addEventListener('click', () => { void saveBondData(); });
   $('#yearSel').addEventListener('change', renderGains);
   $('#csvBtn').addEventListener('click', downloadCsv);
