@@ -77,3 +77,8 @@
   .pf-table th, .pf-table td { padding: 0.45rem 0.45rem; }
 }
 @media (max-width: 380px) { .pf-form { grid-template-columns: 1fr; } }
+
+/* Bulk actions on selected transactions */
+.pf-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.6rem 0.8rem; margin: 0.5rem 0; border: 1px solid var(--border-h); border-radius: 12px; background: var(--surface); }
+.pf-bulk[hidden] { display: none; }
+.pf-num { max-width: 8rem; text-align: right; }
