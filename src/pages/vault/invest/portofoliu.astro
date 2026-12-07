@@ -30,7 +30,7 @@ const TABS = [
     <dl class="inv-stats">
       <div><dt>Valoare (EUR)</dt><dd data-sum="eur">—</dd></div>
       <div><dt>Valoare (RON)</dt><dd data-sum="ron">—</dd></div>
-      <div><dt>Câștig nerealizat (EUR)</dt><dd data-sum="unreal">—</dd></div>
+      <div><dt>Câștig nerealizat — încă nevândut (EUR)</dt><dd data-sum="unreal">—</dd></div>
       <div><dt>Câștig realizat anul acesta (RON)</dt><dd data-sum="real">—</dd></div>
       <div><dt>Câștig realizat total, toți anii (RON)</dt><dd data-sum="realAll">—</dd></div>
       <div><dt>Dividende + dobânzi nete anul acesta (RON)</dt><dd data-sum="income">—</dd></div>
@@ -175,7 +175,10 @@ const TABS = [
 
     <h3 class="pf-h3">Datele titlurilor</h3>
     <p class="inv-muted">Scadența, cuponul și valoarea nominală fac să apară cupoanele, scadențele și cashflow-ul. „Completează din ticker” citește luna scadenței și moneda din simbol (ex. <b>R3202AE</b> = februarie 2032, EUR; fără „E” la final = RON). Ziua exactă, cuponul și valoarea nominală le iei din prospect sau din Tradeville.</p>
-    <div class="pf-row"><button type="button" class="inv-btn" id="bondFillBtn">Completează din ticker</button></div>
+    <div class="pf-row">
+      <button type="button" class="inv-btn" id="bondFillBtn">Completează din ticker</button>
+      <label class="pf-check"><input type="checkbox" id="bondShowAll" /> Arată și titlurile pe care nu le mai deții</label>
+    </div>
     <div class="pf-scroll"><table class="pf-table" id="bondDataTable"></table></div>
     <div class="pf-actions"><button type="button" class="inv-btn inv-btn--primary" id="bondSaveBtn">Salvează datele titlurilor</button></div>
 
