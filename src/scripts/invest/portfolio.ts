@@ -16,6 +16,7 @@ import { manualPrices, chainPrices, type PriceSource } from '../../lib/invest/pr
 import { bnrFx, storePrices, manualPriceRows, marketYears } from '../../lib/invest/market-sources';
 import { latestFx, type FxYear, type PricesYear } from '../../lib/invest/market';
 import { valuePortfolio, allocationTree, computeDrift, rebalanceWithContribution, bondLadder, type Valuation, type Holding } from '../../lib/invest/portfolio';
+import { parseRoBondTicker, isGovBond, bondCashflows, flowsByYear, setTransactionsCurrency } from '../../lib/invest/gov-bonds';
 import { transactionsCsv } from '../../lib/invest/csv';
 import { ACCOUNT_TYPE_LABEL, ASSET_CLASS_LABEL, REGION_LABEL, TX_TYPE_LABEL } from '../../lib/invest/labels';
 
@@ -156,7 +157,7 @@ function fillSelects() {
   for (const sel of $$<HTMLSelectElement>('select[data-instruments]')) {
     const cur = sel.value;
     const opts: HTMLElement[] = [];
-    if (sel.dataset.optional !== undefined) opts.push(h('option', { value: '' }, '—'));
+    if (sel.dataset.optional !== undefined) opts.push(h('option', { value: '' }, sel.dataset.all ?? '—'));
     for (const i of [...data.instruments].sort((a, b) => a.name.localeCompare(b.name, 'ro'))) opts.push(h('option', { value: i.id }, instName(i.id)));
     sel.replaceChildren(...opts);
     sel.value = cur;
@@ -226,6 +227,8 @@ function renderSummary() {
   set('unreal', money0(unreal, '€'), signClass(unreal));
   const y = yearTotals(ledger, Number(asOf.slice(0, 4)));
   set('real', money0(y.netGainRon, 'lei'), signClass(y.netGainRon));
+  const all = yearTotals(computeLedger(data, fx), null);
+  set('realAll', money0(all.netGainRon, 'lei'), signClass(all.netGainRon));
   set('income', money0(y.divRon - y.divTaxRon + y.intRon - y.intTaxRon, 'lei'));
 
   const msgs: string[] = [];
@@ -235,6 +238,8 @@ function renderSummary() {
   const txWarn = new Map<string, number>();
   for (const w of ledger.warnings) txWarn.set(w.message, (txWarn.get(w.message) ?? 0) + 1);
   for (const [m, c] of [...txWarn].slice(0, 6)) msgs.push(c > 1 ? `${m} (${c} tranzacții)` : m);
+  if (all.missing) msgs.push(`${all.missing} vânzări / venituri nu au curs BNR pentru ziua lor, deci nu intră în câștigul realizat în lei. Apasă „Actualizează acum” în Panou (aduce cursurile pentru anii tranzacțiilor), apoi reîncarcă pagina.`);
+  if (!ledger.realized.length && data.transactions.some(t => t.type === 'buy')) msgs.push('Câștigul realizat apare doar după o vânzare. Până atunci vezi câștigul nerealizat (pozițiile la prețul de azi).');
   const box = $('#warnings');
   box.replaceChildren(...msgs.map(m => h('li', {}, m)));
   box.hidden = msgs.length === 0;
@@ -292,16 +297,22 @@ function updateTxFields() {
 
 function renderTransactions() {
   const filter = $<HTMLSelectElement>('#txFilter').value;
+  const instFilter = $<HTMLSelectElement>('#txInstFilter').value;
   const txs = data.transactions
     .map((t, i) => ({ t, i }))
     .filter(({ t }) => !filter || t.accountId === filter || t.toAccountId === filter)
+    .filter(({ t }) => !instFilter || t.instrumentId === instFilter)
     .sort((a, b) => b.t.date.localeCompare(a.t.date) || b.i - a.i)
     .map(x => x.t);
   const warned = new Map(ledger.warnings.map(w => [w.txId, w.message]));
   const rows = txs.map(t => {
     const w = warned.get(t.id);
     const total = t.type === 'buy' || t.type === 'sell' ? (t.quantity ?? 0) * (t.price ?? 0) : t.amount;
+    const cb = h('input', { type: 'checkbox', 'aria-label': `Selectează tranzacția din ${fmtDate(t.date)}` }) as HTMLInputElement;
+    cb.checked = selected.has(t.id);
+    cb.addEventListener('change', () => { if (cb.checked) selected.add(t.id); else selected.delete(t.id); renderBulk(); });
     return h('tr', {},
+      h('td', {}, cb),
       td(fmtDate(t.date)),
       td(h('span', {}, TX_TYPE_LABEL[t.type], w ? h('span', { class: 'pf-tag pf-tag--warn', title: w }, ' ! ') : null)),
       td(t.type === 'transfer' ? `${accName(t.accountId)} → ${accName(t.toAccountId)}` : accName(t.accountId)),
@@ -312,9 +323,55 @@ function renderTransactions() {
       actionButtons(() => editTx(t), () => deleteTx(t), `tranzacția din ${fmtDate(t.date)}`),
     );
   });
+  shownTxIds = txs.map(t => t.id);
+  renderBulk();
   table($('#txTable'),
-    ['Data', 'Tip', 'Cont', 'Instrument', ['Cant.', 'num'], ['Preț', 'num'], ['Total', 'num'], ['Comision', 'num'], ['Impozit', 'num'], 'Notă', ''],
+    ['', 'Data', 'Tip', 'Cont', 'Instrument', ['Cant.', 'num'], ['Preț', 'num'], ['Total', 'num'], ['Comision', 'num'], ['Impozit', 'num'], 'Notă', ''],
     rows, data.accounts.length ? 'Nicio tranzacție încă.' : 'Adaugă întâi un cont (tab-ul „Conturi & instrumente”).');
+}
+
+// ─── Bulk changes on selected transactions ───
+
+const selected = new Set<string>();
+let shownTxIds: string[] = [];
+
+function renderBulk() {
+  for (const id of [...selected]) if (!data.transactions.some(t => t.id === id)) selected.delete(id);
+  $('#txBulk').hidden = selected.size === 0;
+  $('#txSelCount').textContent = `${selected.size} ${selected.size === 1 ? 'selectată' : 'selectate'}`;
+}
+
+async function bulkCurrency() {
+  const cur = $<HTMLSelectElement>('#bulkCurrency').value as Currency;
+  const n = data.transactions.filter(t => selected.has(t.id) && t.currency !== cur).length;
+  if (!n) { toast(`Toate tranzacțiile selectate sunt deja în ${cur}.`); return; }
+  if (!confirm(`Schimbi moneda în ${cur} la ${n} tranzacții? Sumele rămân aceleași; se schimbă doar moneda în care sunt citite.`)) return;
+  // The instruments of these transactions usually have the same wrong currency: offer to fix them too
+  const instIds = [...new Set(data.transactions.filter(t => selected.has(t.id) && t.instrumentId).map(t => t.instrumentId!))];
+  const wrong = data.instruments.filter(i => instIds.includes(i.id) && i.currency !== cur);
+  const fixInst = wrong.length > 0 && confirm(`Schimbi în ${cur} și moneda ${wrong.length === 1 ? `instrumentului „${wrong[0].name}”` : `celor ${wrong.length} instrumente`}? (Recomandat: prețurile și pozițiile se calculează în moneda instrumentului.)`);
+  if (await commit(d => {
+    setTransactionsCurrency(d, selected, cur);
+    if (fixInst) for (const i of d.instruments) if (wrong.some(w => w.id === i.id)) i.currency = cur;
+  }, fixInst ? `Moneda a fost schimbată la ${n} tranzacții și ${wrong.length} instrumente.` : `Moneda a fost schimbată la ${n} tranzacții.`)) selected.clear();
+  renderAll();
+}
+
+async function bulkAccount() {
+  const acc = $<HTMLSelectElement>('#bulkAccount').value;
+  if (!acc) return;
+  const n = data.transactions.filter(t => selected.has(t.id) && t.accountId !== acc).length;
+  if (!n) { toast('Tranzacțiile selectate sunt deja în contul ales.'); return; }
+  if (!confirm(`Muți ${n} tranzacții în contul „${accName(acc)}”?`)) return;
+  if (await commit(d => { for (const t of d.transactions) if (selected.has(t.id)) t.accountId = acc; }, `${n} tranzacții au fost mutate.`)) selected.clear();
+  renderAll();
+}
+
+async function bulkDelete() {
+  const n = selected.size;
+  if (!n || !confirm(`Ștergi ${n} tranzacții? Se face automat o copie de rezervă înainte (o poți restaura din „Date și copii”).`)) return;
+  if (await commit(d => { d.transactions = d.transactions.filter(t => !selected.has(t.id)); }, `${n} tranzacții au fost șterse.`)) selected.clear();
+  renderAll();
 }
 
 function editTx(t: Transaction) {
@@ -456,10 +513,13 @@ async function submitInstrument(ev: SubmitEvent) {
     distribution: (text(fd, 'distribution') as Instrument['distribution']) ?? undefined, priceSource: text(fd, 'priceSource'),
     coupon: nums.coupon !== undefined ? nums.coupon / 100 : undefined, maturity: text(fd, 'maturity'), faceValue: nums.faceValue,
   });
+  const other = data.transactions.filter(t => t.instrumentId === i.id && t.currency !== i.currency);
+  const sync = other.length > 0 && confirm(`${other.length} tranzacții ale acestui instrument sunt în altă monedă decât ${i.currency}. Le schimbi și pe ele în ${i.currency}? (Sumele rămân aceleași.)`);
   const ok = await commit(d => {
     const k = d.instruments.findIndex(x => x.id === i.id);
     if (k >= 0) d.instruments[k] = i; else d.instruments.push(i);
-  }, 'Instrumentul a fost salvat.');
+    if (sync) setTransactionsCurrency(d, new Set(other.map(t => t.id)), i.currency);
+  }, sync ? `Instrumentul și ${other.length} tranzacții au fost actualizate.` : 'Instrumentul a fost salvat.');
   if (ok) form.reset();
 }
 
@@ -748,7 +808,7 @@ function pensionOption(t: ChartTheme): EChartsCoreOption {
 
 const CHART_BUILDERS: Record<string, [string, (t: ChartTheme) => EChartsCoreOption][]> = {
   alocare: [['sunburstChart', sunburstOption], ['driftChart', driftOption]],
-  titluri: [['ladderChart', ladderOption]],
+  titluri: [['ladderChart', ladderOption], ['bondFlowChart', bondFlowOption]],
   pensii: [['pensionChart', pensionOption]],
 };
 
@@ -759,6 +819,114 @@ function ensureCharts(tab: string) {
   }
 }
 function updateCharts() { for (const c of charts.values()) c.update(); }
+
+// ─── Government bonds: data editor + future cash flows ───
+
+const govBonds = () => data.instruments.filter(isGovBond).sort((a, b) => (a.maturity ?? '9').localeCompare(b.maturity ?? '9') || a.name.localeCompare(b.name, 'ro'));
+const freqOf = (id: string) => data.calendar?.bonds?.find(b => b.instrumentId === id)?.frequency ?? 1;
+
+function renderBondData() {
+  const curOpts = (v: string) => ['EUR', 'RON', 'USD', 'GBP', 'CHF'].map(c => h('option', { value: c, selected: c === v }, c));
+  const rows = govBonds().map(i => {
+    const hint = parseRoBondTicker(i.ticker);
+    const held = ledger.positions.filter(p => p.instrumentId === i.id).reduce((s, p) => s + p.quantity, 0);
+    return h('tr', { 'data-bond': i.id },
+      td(h('span', {}, i.ticker ?? '', h('br'), h('small', { class: 'inv-muted' }, i.name))),
+      num(qty(held)),
+      h('td', {}, h('select', { class: 'pf-input', name: 'currency', 'aria-label': `Moneda ${i.name}` }, ...curOpts(i.currency))),
+      h('td', {}, h('input', { class: 'pf-input', type: 'date', name: 'maturity', value: i.maturity ?? '', 'aria-label': `Scadența ${i.name}` })),
+      h('td', {}, h('input', { class: 'pf-input pf-num', name: 'coupon', inputmode: 'decimal', value: i.coupon !== undefined ? NF2.format(i.coupon * 100) : '', placeholder: '%', 'aria-label': `Cupon % pe an ${i.name}` })),
+      h('td', {}, h('input', { class: 'pf-input pf-num', name: 'faceValue', inputmode: 'decimal', value: i.faceValue !== undefined ? String(i.faceValue).replace('.', ',') : '', 'aria-label': `Valoare nominală pe unitate ${i.name}` })),
+      h('td', {}, h('select', { class: 'pf-input', name: 'freq', 'aria-label': `Plăți de cupon pe an ${i.name}` },
+        ...[1, 2, 4, 12].map(f => h('option', { value: String(f), selected: f === freqOf(i.id) }, String(f))))),
+      td(hint ? `${hint.maturityMonth.slice(5)}/${hint.maturityMonth.slice(0, 4)} · ${hint.currency}` : '—'),
+    );
+  });
+  table($('#bondDataTable'), ['Titlu', ['Deții', 'num'], 'Moneda', 'Scadență', 'Cupon % / an', 'Nominal / unitate', 'Plăți / an', 'Din ticker'], rows,
+    'Niciun titlu de stat. Un instrument apare aici dacă are clasa „Titluri de stat” sau un ticker de forma R3202AE.');
+  $('#bondSaveBtn').hidden = rows.length === 0;
+  $('#bondFillBtn').hidden = rows.length === 0;
+}
+
+function fillBondsFromTicker() {
+  let n = 0;
+  for (const tr of $$<HTMLTableRowElement>('#bondDataTable tr[data-bond]')) {
+    const inst = instById(tr.dataset.bond);
+    const hint = parseRoBondTicker(inst?.ticker);
+    if (!hint) continue;
+    const mat = tr.querySelector('input[name="maturity"]') as HTMLInputElement;
+    // Keep a day George already typed for the same month; otherwise the 1st (check the exact day)
+    if (!mat.value.startsWith(hint.maturityMonth)) { mat.value = `${hint.maturityMonth}-01`; mat.setAttribute('aria-invalid', 'true'); mat.title = 'Ziua exactă nu e în ticker: verific-o'; }
+    (tr.querySelector('select[name="currency"]') as HTMLSelectElement).value = hint.currency;
+    n++;
+  }
+  toast(n ? `Am completat ${n} titluri din ticker. Verifică ziua scadenței, completează cuponul și valoarea nominală, apoi „Salvează”.` : 'Niciun ticker în formatul R + an + lună (ex. R3202AE).', n ? 'ok' : 'err');
+}
+
+async function saveBondData() {
+  const edits: { id: string; currency: Currency; maturity?: string; coupon?: number; faceValue?: number; freq: 1 | 2 | 4 | 12 }[] = [];
+  for (const tr of $$<HTMLTableRowElement>('#bondDataTable tr[data-bond]')) {
+    const val = (n: string) => (tr.querySelector(`[name="${n}"]`) as HTMLInputElement | HTMLSelectElement).value.trim();
+    const coupon = parseNum(val('coupon')), face = parseNum(val('faceValue'));
+    if (Number.isNaN(coupon) || Number.isNaN(face) || (coupon ?? 0) < 0 || (face ?? 1) <= 0) { toast(`Cupon sau nominal invalid la ${instName(tr.dataset.bond)}.`, 'err'); return; }
+    edits.push({ id: tr.dataset.bond!, currency: val('currency') as Currency, maturity: val('maturity') || undefined, coupon: coupon !== undefined ? coupon / 100 : undefined, faceValue: face, freq: Number(val('freq')) as 1 | 2 | 4 | 12 });
+  }
+  const moved = data.transactions.filter(t => edits.some(e => e.id === t.instrumentId && e.currency !== t.currency));
+  const sync = moved.length > 0 && confirm(`${moved.length} tranzacții cu aceste titluri sunt în altă monedă decât titlul. Le schimbi și pe ele? (Sumele rămân aceleași.)`);
+  await commit(d => {
+    for (const e of edits) {
+      const i = d.instruments.find(x => x.id === e.id);
+      if (!i) continue;
+      i.currency = e.currency;
+      if (e.maturity) i.maturity = e.maturity; else delete i.maturity;
+      if (e.coupon !== undefined) i.coupon = e.coupon; else delete i.coupon;
+      if (e.faceValue !== undefined) i.faceValue = e.faceValue; else delete i.faceValue;
+      if (i.assetClass !== 'gov_bond') i.assetClass = 'gov_bond';
+      const cal = (d.calendar ??= {});
+      const list = (cal.bonds ?? []).filter(b => b.instrumentId !== e.id);
+      if (e.freq !== 1) list.push({ instrumentId: e.id, frequency: e.freq });
+      cal.bonds = list;
+    }
+    if (sync) for (const t of d.transactions) { const e = edits.find(x => x.id === t.instrumentId); if (e) t.currency = e.currency; }
+  }, sync ? `Datele titlurilor și ${moved.length} tranzacții au fost actualizate.` : 'Datele titlurilor au fost salvate.');
+}
+
+function renderBondFlows() {
+  const flows = bondCashflows(data, ledger, asOf);
+  const years = flowsByYear(flows);
+  const cell = (m: Partial<Record<Currency, number>>) => Object.entries(m).filter(([, v]) => v).map(([c, v]) => money0(v, c)).join(' + ') || '—';
+  const ronOf = (m: Partial<Record<Currency, number>>) => Object.entries(m).reduce((s, [c, v]) => s + (convert1(v ?? 0, c as Currency) ?? 0), 0);
+  table($('#bondFlowTable'), ['An', ['Cupoane', 'num'], ['Scadențe (principal)', 'num'], ['Total în lei azi', 'num']],
+    years.map(y => h('tr', {}, td(String(y.year)), num(cell(y.coupons)), num(cell(y.principal)), num(money0(ronOf(y.coupons) + ronOf(y.principal), 'lei')))),
+    'Nicio încasare viitoare: completează mai sus scadența, cuponul și valoarea nominală.');
+  const until = new Date(`${asOf}T00:00:00Z`); until.setUTCFullYear(until.getUTCFullYear() + 1);
+  const limit = until.toISOString().slice(0, 10);
+  table($('#bondNextTable'), ['Data', 'Titlu', 'Cont', 'Ce', ['Sumă', 'num']],
+    flows.filter(f => f.date <= limit).map(f => h('tr', {}, td(fmtDate(f.date)), td(instName(f.instrumentId)), td(accName(f.accountId)),
+      td(f.kind === 'coupon' ? 'Cupon' : 'Scadență (principal)'), num(money(f.amount, f.currency)))),
+    'Nicio încasare în următoarele 12 luni.');
+}
+
+/** Amount in RON at today's BNR rate (null when the rate is missing). */
+function convert1(amount: number, cur: Currency): number | null {
+  const r = fx.rate(cur, asOf);
+  return r ? amount * r.ron : null;
+}
+
+function bondFlowOption(t: ChartTheme): EChartsCoreOption {
+  const years = flowsByYear(bondCashflows(data, ledger, asOf));
+  const ron = (m: Partial<Record<Currency, number>>) => Math.round(Object.entries(m).reduce((s, [c, v]) => s + (convert1(v ?? 0, c as Currency) ?? 0), 0));
+  return {
+    tooltip: { ...tooltipBase(t), trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: unknown) => money0(Number(v), 'lei') },
+    xAxis: { type: 'category', data: years.map(y => String(y.year)), ...axisStyle(t), splitLine: { show: false } },
+    yAxis: { type: 'value', ...axisStyle(t), axisLabel: { color: t.muted, formatter: (v: number) => `${NF0.format(v / 1000)}k` } },
+    series: [
+      { name: 'Cupoane', type: 'bar', stack: 'f', data: years.map(y => ron(y.coupons)), barMaxWidth: 42 },
+      { name: 'Scadențe (principal)', type: 'bar', stack: 'f', data: years.map(y => ron(y.principal)), barMaxWidth: 42 },
+    ],
+    graphic: years.length ? undefined : [{ type: 'text', left: 'center', top: 'middle', style: { text: 'Completează scadența, cuponul și nominalul', fill: t.muted, fontSize: 14 } }],
+  };
+}
 
 // ─── Bonds table ───
 
@@ -782,9 +950,9 @@ function renderGains() {
   const years = new Set<number>([Number(asOf.slice(0, 4))]);
   for (const t of data.transactions) years.add(Number(t.date.slice(0, 4)));
   const prev = sel.value;
-  sel.replaceChildren(...[...years].sort((a, b) => b - a).map(y => h('option', { value: String(y) }, String(y))));
-  sel.value = prev && years.has(Number(prev)) ? prev : asOf.slice(0, 4);
-  const year = Number(sel.value);
+  sel.replaceChildren(h('option', { value: 'all' }, 'Toți anii'), ...[...years].sort((a, b) => b - a).map(y => h('option', { value: String(y) }, String(y))));
+  sel.value = prev === 'all' || (prev && years.has(Number(prev))) ? prev : asOf.slice(0, 4);
+  const year = sel.value === 'all' ? null : Number(sel.value);
   // Gains of past years need the full history, not only up to the valuation date
   const full = computeLedger(data, fx);
   const y = yearTotals(full, year);
@@ -799,12 +967,12 @@ function renderGains() {
   );
   if (y.missing) $('#yearStats').append(stat('Fără curs', `${y.missing} rânduri`, 'pf-neg'));
 
-  const inYear = (d: string) => d.startsWith(`${year}-`);
+  const inYear = (d: string) => year === null || d.startsWith(`${year}-`);
   table($('#realizedTable'), ['Data', 'Instrument', 'Cont', ['Cantitate', 'num'], ['Încasare', 'num'], ['Cost mediu', 'num'], ['Câștig', 'num'], ['Câștig (RON)', 'num']],
     full.realized.filter(r => inYear(r.date)).map(r => h('tr', {},
       td(fmtDate(r.date)), td(instName(r.instrumentId)), td(accName(r.accountId)), num(qty(r.quantity)),
       num(money(r.proceeds, r.currency)), num(money(r.cost, r.currency)), num(money(r.gain, r.currency), signClass(r.gain)), num(money(r.gainRon, 'lei'), signClass(r.gainRon)),
-    )), 'Nicio vânzare în acest an.');
+    )), year === null ? 'Nicio vânzare încă. Câștigul realizat apare după prima vânzare.' : 'Nicio vânzare în acest an.');
   table($('#incomeTable'), ['Data', 'Tip', 'Instrument / cont', ['Brut', 'num'], ['Impozit reținut', 'num'], ['Net', 'num'], ['Brut (RON)', 'num'], ['Impozit (RON)', 'num']],
     full.income.filter(r => inYear(r.date)).map(r => h('tr', {},
       td(fmtDate(r.date)), td(TX_TYPE_LABEL[r.type]), td(r.instrumentId ? instName(r.instrumentId) : accName(r.accountId)),
@@ -828,6 +996,8 @@ function renderAll() {
   renderDrift();
   renderRebalance();
   renderLadder();
+  renderBondData();
+  renderBondFlows();
   renderGains();
   updateCharts();
 }
@@ -896,6 +1066,14 @@ function wire() {
   for (const f of $$<HTMLFormElement>('form.pf-form')) f.addEventListener('reset', () => { for (const x of $$('[aria-invalid="true"]', f)) x.setAttribute('aria-invalid', 'false'); });
 
   $('#txFilter').addEventListener('change', renderTransactions);
+  $('#txInstFilter').addEventListener('change', renderTransactions);
+  $('#txSelectAll').addEventListener('click', () => { for (const id of shownTxIds) selected.add(id); renderTransactions(); });
+  $('#bulkClearBtn').addEventListener('click', () => { selected.clear(); renderTransactions(); });
+  $('#bulkCurrencyBtn').addEventListener('click', () => { void bulkCurrency(); });
+  $('#bulkAccountBtn').addEventListener('click', () => { void bulkAccount(); });
+  $('#bulkDeleteBtn').addEventListener('click', () => { void bulkDelete(); });
+  $('#bondFillBtn').addEventListener('click', fillBondsFromTicker);
+  $('#bondSaveBtn').addEventListener('click', () => { void saveBondData(); });
   $('#yearSel').addEventListener('change', renderGains);
   $('#csvBtn').addEventListener('click', downloadCsv);
   for (const id of ['#incPension', '#incCash']) $(id).addEventListener('change', () => { renderDrift(); renderRebalance(); updateCharts(); });

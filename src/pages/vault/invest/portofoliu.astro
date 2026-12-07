@@ -32,6 +32,7 @@ const TABS = [
       <div><dt>Valoare (RON)</dt><dd data-sum="ron">—</dd></div>
       <div><dt>Câștig nerealizat (EUR)</dt><dd data-sum="unreal">—</dd></div>
       <div><dt>Câștig realizat anul acesta (RON)</dt><dd data-sum="real">—</dd></div>
+      <div><dt>Câștig realizat total, toți anii (RON)</dt><dd data-sum="realAll">—</dd></div>
       <div><dt>Dividende + dobânzi nete anul acesta (RON)</dt><dd data-sum="income">—</dd></div>
     </dl>
     <p class="inv-muted" id="loadState">Se încarcă…</p>
@@ -90,10 +91,27 @@ const TABS = [
       <label class="pf-inline">Cont
         <select id="txFilter" class="pf-input" data-accounts data-optional data-all="Toate"></select>
       </label>
+      <label class="pf-inline">Instrument
+        <select id="txInstFilter" class="pf-input" data-instruments data-optional data-all="Toate"></select>
+      </label>
+      <button type="button" class="inv-btn" id="txSelectAll">Selectează toate afișate</button>
       <span class="pf-btns">
         <a class="inv-btn" href="/vault/invest/import/">Importă CSV</a>
         <button type="button" class="inv-btn" id="csvBtn">Exportă CSV</button>
       </span>
+    </div>
+    <div class="pf-bulk" id="txBulk" hidden>
+      <strong id="txSelCount">0 selectate</strong>
+      <label class="pf-inline">Moneda
+        <select id="bulkCurrency" class="pf-input">{CURRENCIES.map(c => <option value={c}>{c}</option>)}</select>
+      </label>
+      <button type="button" class="inv-btn" id="bulkCurrencyBtn">Schimbă moneda</button>
+      <label class="pf-inline">Cont
+        <select id="bulkAccount" class="pf-input" data-accounts></select>
+      </label>
+      <button type="button" class="inv-btn" id="bulkAccountBtn">Mută în cont</button>
+      <button type="button" class="inv-btn" id="bulkDeleteBtn">Șterge</button>
+      <button type="button" class="inv-btn inv-btn--ghost" id="bulkClearBtn">Deselectează</button>
     </div>
     <div class="pf-scroll"><table class="pf-table" id="txTable"></table></div>
   </section>
@@ -154,6 +172,19 @@ const TABS = [
     <p class="inv-muted">Apar instrumentele care au o dată de scadență. Introdu Tezaur/Fidelis ca instrument (clasa „Titluri de stat”, cu cupon, scadență și valoare nominală), apoi o cumpărare. La scadență, înregistrează răscumpărarea ca vânzare la valoarea nominală.</p>
     <div class="inv-chart" id="ladderChart" role="img" aria-label="Sume care ajung la scadență pe ani"></div>
     <div class="pf-scroll"><table class="pf-table" id="ladderTable"></table></div>
+
+    <h3 class="pf-h3">Datele titlurilor</h3>
+    <p class="inv-muted">Scadența, cuponul și valoarea nominală fac să apară cupoanele, scadențele și cashflow-ul. „Completează din ticker” citește luna scadenței și moneda din simbol (ex. <b>R3202AE</b> = februarie 2032, EUR; fără „E” la final = RON). Ziua exactă, cuponul și valoarea nominală le iei din prospect sau din Tradeville.</p>
+    <div class="pf-row"><button type="button" class="inv-btn" id="bondFillBtn">Completează din ticker</button></div>
+    <div class="pf-scroll"><table class="pf-table" id="bondDataTable"></table></div>
+    <div class="pf-actions"><button type="button" class="inv-btn inv-btn--primary" id="bondSaveBtn">Salvează datele titlurilor</button></div>
+
+    <h3 class="pf-h3">Încasări viitoare pe ani</h3>
+    <p class="inv-muted">Cupoanele și sumele de la scadență pentru titlurile pe care le ai azi. În grafic, totul în lei la cursul BNR de azi; în tabel, în moneda titlului. Pe luni: <a href="/vault/invest/calendar/">Calendar</a>.</p>
+    <div class="inv-chart" id="bondFlowChart" role="img" aria-label="Cupoane și scadențe pe ani"></div>
+    <div class="pf-scroll"><table class="pf-table" id="bondFlowTable"></table></div>
+    <h3 class="pf-h3">Următoarele 12 luni</h3>
+    <div class="pf-scroll"><table class="pf-table" id="bondNextTable"></table></div>
   </section>
 
   <!-- ─── Pensions ─── -->

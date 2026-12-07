@@ -272,8 +272,9 @@ export function computeLedger(data: Pick<InvestData, 'accounts' | 'instruments' 
 }
 
 /** Sums per calendar year, in RON (rows with a missing rate are counted in `missing`). */
-export function yearTotals(ledger: Ledger, year: number) {
-  const inYear = (d: string) => d.startsWith(`${year}-`);
+/** Realized gains, income and fees in RON for one year, or for every year when `year` is null. */
+export function yearTotals(ledger: Ledger, year: number | null) {
+  const inYear = (d: string) => year === null || d.startsWith(`${year}-`);
   let gainRon = 0, lossRon = 0, divRon = 0, divTaxRon = 0, intRon = 0, intTaxRon = 0, feesRon = 0, missing = 0;
   for (const r of ledger.realized) {
     if (!inYear(r.date)) continue;

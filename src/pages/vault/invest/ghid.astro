@@ -109,13 +109,13 @@ const TOC = [
     <p>Totul se calculează din tranzacții. Data de sus („Evaluare la”) îți arată portofoliul la orice zi din trecut.</p>
     <dl class="gd-dl">
       <dt>Poziții</dt><dd>Cantitate, cost mediu ponderat, preț, valoare în EUR și RON, câștig nerealizat. Lângă preț: <b>piață</b> (preț automat sau corectat), <b>nominal</b> (titluri de stat), <b>cost</b> (nu există preț).</dd>
-      <dt>Tranzacții</dt><dd>Adaugi / editezi / ștergi. Tipuri: cumpărare, vânzare, dividend, dobândă, comision, depunere, retragere, transfer. Butoane „Exportă CSV” și „Importă CSV”.</dd>
+      <dt>Tranzacții</dt><dd>Adaugi / editezi / ștergi. Tipuri: cumpărare, vânzare, dividend, dobândă, comision, depunere, retragere, transfer. Butoane „Exportă CSV” și „Importă CSV”. <b>Modificare în masă</b>: filtrezi după cont și/sau instrument, „Selectează toate afișate” (sau bifezi rânduri), apoi „Schimbă moneda”, „Mută în cont” sau „Șterge”. La schimbarea monedei îți propune să schimbi și moneda instrumentului; sumele rămân aceleași. Și când schimbi moneda unui instrument (Editează), îți propune să schimbi și tranzacțiile lui.</dd>
       <dt>Alocare</dt><dd>Graficul clasă → regiune → instrument, actual vs țintă cu benzi, <b>Rebalansare prin contribuții</b> (scrii suma, „Calculează”) și <b>Ținta ta de alocare</b>.</dd>
-      <dt>Titluri de stat</dt><dd>Scadențele Tezaur/Fidelis (pune la instrument cuponul, scadența și valoarea nominală).</dd>
+      <dt>Titluri de stat</dt><dd>Scadențele pe ani, apoi <b>Datele titlurilor</b>: un tabel cu toate titlurile, unde completezi moneda, scadența, cuponul (% pe an), valoarea nominală pe unitate și câte plăți de cupon sunt pe an. „Completează din ticker” citește luna scadenței și moneda din simbol (R3202AE = februarie 2032, EUR; fără „E” = RON); ziua exactă, cuponul și nominalul le iei din prospect. „Salvează datele titlurilor”. Dedesubt: <b>Încasări viitoare pe ani</b> (cupoane și sume de la scadență, grafic în lei la cursul de azi) și <b>Următoarele 12 luni</b>. Pe luni le vezi și în Calendar.</dd>
       <dt>Pilon 2/3</dt><dd>Valori introduse de tine din când în când (din extrasul fondului).</dd>
       <dt>Conturi &amp; instrumente</dt><dd>Lista conturilor și a instrumentelor; aici setezi sursa de preț și TER-ul.</dd>
       <dt>Cursuri &amp; prețuri</dt><dd>Ultimul curs BNR, cursuri manuale (folosite doar unde lipsește BNR) și corecții manuale de preț.</dd>
-      <dt>Câștiguri &amp; venituri</dt><dd>Pe an: vânzările cu câștigul în lei (cost la cursul BNR din ziua cumpărării, încasare la cursul din ziua vânzării), dividende și dobânzi.</dd>
+      <dt>Câștiguri &amp; venituri</dt><dd>Pe an sau „Toți anii”: vânzările cu câștigul în lei (cost la cursul BNR din ziua cumpărării, încasare la cursul din ziua vânzării), dividende și dobânzi.</dd>
     </dl>
   </section>
 
@@ -317,6 +317,7 @@ const TOC = [
       <dt>„Datele s-au schimbat între timp”</dt><dd>Ai salvat din alt tab sau de pe telefon. Reîncarcă pagina și refă ultima modificare.</dd>
       <dt>„Prea des — încearcă din nou”</dt><dd>„Actualizează acum” merge o dată la 5 minute.</dd>
       <dt>Nu primesc e-mailuri</dt><dd>Verifică în Scăderi → Alerte că „Alerte pe e-mail” e pornit, trimite un e-mail de test și uită-te și în Spam.</dd>
+      <dt>Câștigul realizat e 0</dt><dd>Câștigul realizat apare doar după vânzări (cumpărările intră la câștigul nerealizat). Portofoliu → sus vezi „anul acesta” și „total, toți anii”; în „Câștiguri &amp; venituri” alegi „Toți anii”. Dacă ai vânzări dar suma lipsește, lipsesc cursurile BNR din zilele acelea: Panou → „Actualizează acum”. Verifică și moneda tranzacțiilor (ex. un ETF de la BVB trebuie să fie în RON).</dd>
       <dt>„Not found” când intru</dt><dd>Te-ai logat cu altă adresă. „Ieșire”, apoi intri din nou cu george.lincu@gmail.com.</dd>
     </dl>
   </section>
