@@ -223,6 +223,10 @@ export interface InvestData {
   journal?: JournalEntry[];
   /** Real-estate purchases being considered or bought (/vault/invest/imobiliare/) */
   realEstate?: RealEstateDoc;
+  /** Apartments for sale George is calling about (/vault/invest/lead-uri/) */
+  propertyLeads?: PropertyLead[];
+  /** New-build projects and the developer questions (/vault/invest/bloc-nou/) */
+  newBuilds?: NewBuildDoc;
 }
 
 /** Expected dividends of one instrument, entered by George ('manual') or copied from last year's payments ('lastYear'). */
@@ -594,4 +598,113 @@ export interface RealEstateDoc {
   params?: Record<string, RealEstateParam>;
   /** Scenario ids picked for the comparison (2–3) */
   compare?: string[];
+}
+
+// ─── Apartment leads (/vault/invest/lead-uri/) and new-build projects (/vault/invest/bloc-nou/) ───
+
+export type LeadStatus = 'nou' | 'contactat' | 'vizionare' | 'vazut' | 'negociere' | 'oferta' | 'rezervat' | 'cumparat' | 'respins' | 'vandut';
+export const LEAD_STATUSES: readonly LeadStatus[] = ['nou', 'contactat', 'vizionare', 'vazut', 'negociere', 'oferta', 'rezervat', 'cumparat', 'respins', 'vandut'];
+export type InstallState = 'schimbata' | 'partial' | 'originala' | 'necunoscut';
+export const INSTALL_STATES: readonly InstallState[] = ['schimbata', 'partial', 'originala', 'necunoscut'];
+export type HeatingKind = 'centrala_proprie' | 'termoficare' | 'centrala_bloc' | 'pompa_caldura' | 'altul';
+export const HEATING_KINDS: readonly HeatingKind[] = ['centrala_proprie', 'termoficare', 'centrala_bloc', 'pompa_caldura', 'altul'];
+export type SeismicState = 'fara' | 'rs1' | 'rs2' | 'rs3' | 'rs4' | 'consolidat' | 'necunoscut';
+export const SEISMIC_STATES: readonly SeismicState[] = ['fara', 'rs1', 'rs2', 'rs3', 'rs4', 'consolidat', 'necunoscut'];
+export type PropertyCondition = 'renovat' | 'locuibil' | 'de_renovat' | 'la_rosu';
+export const PROPERTY_CONDITIONS: readonly PropertyCondition[] = ['renovat', 'locuibil', 'de_renovat', 'la_rosu'];
+
+/** An apartment for sale George calls about. Everything is typed by him. */
+export interface PropertyLead {
+  id: string;
+  title: string;
+  status: LeadStatus;
+  createdAt: string;
+  updatedAt: string;
+  link?: string;
+  source?: string;
+  contactName?: string;
+  contactPhone?: string;
+  address?: string;
+  /** Neighbourhood / zone */
+  zone?: string;
+  rooms?: number;
+  usableArea?: number;
+  floor?: number;
+  floorsTotal?: number;
+  yearBuilt?: number;
+  elevator?: boolean;
+  heating?: HeatingKind;
+  electric?: InstallState;
+  electricYear?: number;
+  plumbing?: InstallState;
+  plumbingYear?: number;
+  windows?: 'termopan' | 'vechi' | 'necunoscut';
+  seismic?: SeismicState;
+  condition?: PropertyCondition;
+  parking?: string;
+  balcony?: boolean;
+  /** Monthly building costs (întreținere) in RON */
+  monthlyCostsRon?: number;
+  askingPriceEur?: number;
+  negotiatedPriceEur?: number;
+  /** George's own rating 1–5 */
+  rating?: number;
+  nextAction?: string;
+  nextActionDate?: string;
+  /** Phone checklist: question id → answered */
+  checks?: Record<string, boolean>;
+  /** Call / visit log */
+  log?: { date: string; text: string }[];
+  notes?: string;
+  /** Opportunity created from this lead on the Imobiliare page */
+  scenarioId?: string;
+}
+
+export type NewBuildCategory = 'jurist' | 'structurist' | 'arhitect' | 'bancar' | 'altele';
+export const NEW_BUILD_CATEGORIES: readonly NewBuildCategory[] = ['jurist', 'structurist', 'arhitect', 'bancar', 'altele'];
+export type NewBuildProjectStatus = 'de_vizitat' | 'programat' | 'analiza' | 'oferta' | 'rezervat' | 'respins';
+export const NEW_BUILD_STATUSES: readonly NewBuildProjectStatus[] = ['de_vizitat', 'programat', 'analiza', 'oferta', 'rezervat', 'respins'];
+
+export interface NewBuildQuestion { id: string; category: NewBuildCategory; title: string; why?: string }
+
+export interface NewBuildAnswer { status: 'open' | 'ok' | 'flag'; answer?: string }
+
+/** One development / project George meets a developer about. */
+export interface NewBuildProject {
+  id: string;
+  name: string;
+  status: NewBuildProjectStatus;
+  developer?: string;
+  address?: string;
+  link?: string;
+  agentName?: string;
+  agentContact?: string;
+  meetingDate?: string;
+  /** Offer figures (EUR, without VAT) */
+  usableArea?: number;
+  terraceArea?: number;
+  priceNoVatEur?: number;
+  vatRate?: number;
+  parkingNoVatEur?: number;
+  parkingVatRate?: number;
+  /** Payment tranches as decimals of the price with VAT */
+  downTotal?: number;
+  reservation?: number;
+  preContract?: number;
+  intermediate?: number;
+  /** Developer's FX margin on RON payments (decimal) */
+  fxMargin?: number;
+  answers: Record<string, NewBuildAnswer>;
+  /** Documents received: doc id → true */
+  docs?: Record<string, boolean>;
+  notes?: string;
+  updatedAt: string;
+}
+
+export interface NewBuildDoc {
+  projects: NewBuildProject[];
+  /** George's own questions, added to the built-in list */
+  customQuestions?: NewBuildQuestion[];
+  /** Built-in question ids George hid */
+  hiddenQuestions?: string[];
 }

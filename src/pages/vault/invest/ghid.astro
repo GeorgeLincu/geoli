@@ -19,6 +19,8 @@ const TOC = [
   ['pensie', 'Pensie & retragere'],
   ['ips', 'IPS (politica de investiții)'],
   ['imobiliare', 'Imobiliare'],
+  ['leaduri', 'Lead-uri apartamente'],
+  ['blocnou', 'Bloc nou: întrebări pentru dezvoltator'],
   ['jurnal', 'Jurnal'],
   ['rapoarte', 'Rapoarte anuale'],
   ['taxe', 'Taxe România'],
@@ -79,10 +81,12 @@ const TOC = [
         <tr><td><a href="/vault/invest/avere/">Avere netă</a></td><td>Tot ce ai și datorezi, fond de urgență</td></tr>
         <tr><td><a href="/vault/invest/calendar/">Calendar</a></td><td>Dividende, cupoane, scadențe pe luni</td></tr>
         <tr><td><a href="/vault/invest/oportunitati/">Scăderi</a></td><td>Cât e sub maxim fiecare ETF; alertele pe e-mail</td></tr>
-        <tr><td rowspan="5">Planuri</td><td><a href="/vault/invest/plan/">Plan</a></td><td>Proiecție, număr FI, Monte Carlo, scenarii</td></tr>
+        <tr><td rowspan="7">Planuri</td><td><a href="/vault/invest/plan/">Plan</a></td><td>Proiecție, număr FI, Monte Carlo, scenarii</td></tr>
         <tr><td><a href="/vault/invest/pensie/">Pensie</a></td><td>Cum retragi banii la pensie și cât rezistă</td></tr>
         <tr><td><a href="/vault/invest/ips/">IPS</a></td><td>Politica ta de investiții, cu versiuni</td></tr>
         <tr><td><a href="/vault/invest/imobiliare/">Imobiliare</a></td><td>Credit, plăți anticipate, chirie vs cumpărare</td></tr>
+        <tr><td><a href="/vault/invest/lead-uri/">Lead-uri</a></td><td>Apartamentele pe care le suni: detalii, prețuri, status, pași</td></tr>
+        <tr><td><a href="/vault/invest/bloc-nou/">Bloc nou</a></td><td>Întrebări pentru dezvoltator, ofertă cu TVA, tranșe, documente</td></tr>
         <tr><td><a href="/vault/invest/jurnal/">Jurnal</a></td><td>De ce ai luat o decizie și cum a ieșit</td></tr>
         <tr><td rowspan="4">Analize</td><td><a href="/vault/invest/rapoarte/">Rapoarte</a></td><td>Raport pe fiecare an, PDF, rezumat lunar</td></tr>
         <tr><td><a href="/vault/invest/taxe/">Taxe</a></td><td>Impozit, CASS, fișa pentru Declarația Unică</td></tr>
@@ -219,6 +223,30 @@ const TOC = [
       <li><b>Plăți anticipate</b> (o dată sau recurente; reduc durata sau rata) și „merită?” față de a investi aceiași bani.</li>
       <li>Randament la închiriere sau <b>cumpăr vs chirie</b>; „Comparație” între 2–3 oportunități; grafic și CSV cu ratele lunare.</li>
       <li>„Am cumpărat” adaugă locuința și creditul în Avere netă. „Parametri”: „Încarcă valorile cercetate” și le confirmi (comision la plata anticipată, impozit chirii, grad de îndatorare).</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="leaduri">
+    <h2 class="inv-h2">Lead-uri apartamente</h2>
+    <ul>
+      <li>„+ Lead nou” când găsești un anunț: titlu, link, contact, zonă, camere, mp util, etaj, an construcție, lift, risc seismic, starea instalațiilor electrice și sanitare (și anul schimbării), încălzire, tâmplărie, întreținere, preț cerut și negociat, nota ta (1–5), următorul pas cu dată. „Salvează”.</li>
+      <li><b>De întrebat la telefon</b>: o listă de bifat (acte, sarcini, întreținere, instalații, renovări, preț negociabil, când se eliberează). <b>Jurnal apeluri</b>: o notiță datată după fiecare apel sau vizionare.</li>
+      <li>Calculează singur €/mp util și reducerea obținută și te atenționează (⚠) la: bloc dinainte de 1977 fără risc seismic verificat, instalații vechi, etaj înalt fără lift, ultimul etaj, parter, pas restant.</li>
+      <li>Lista se filtrează după status și se ordonează după preț, €/mp, notă, an sau data pasului; „Exportă CSV” pentru Excel.</li>
+      <li>„Analizează în Imobiliare” creează o oportunitate cu prețul apartamentului, ca să vezi creditul, plățile anticipate și cumpăr vs chirie.</li>
+    </ul>
+  </section>
+
+  <section class="inv-card gd" id="blocnou">
+    <h2 class="inv-h2">Bloc nou: întrebări pentru dezvoltator</h2>
+    <ul>
+      <li>„+ Proiect nou” pentru fiecare ansamblu. Se <b>salvează singur</b> cât scrii (vezi „Salvat ✓”).</li>
+      <li><b>Oferta</b>: suprafață utilă și terasă, preț fără TVA, cota TVA, parcare/boxă, avansul țintă și tranșele (rezervare, antecontract, intermediară), marja de curs. Vezi totalul cu TVA, €/mp util, cât plătești <b>înainte de predare</b> și cât te costă marja de curs.</li>
+      <li><b>Întrebări</b> (pornite din ghidul tău de întâlnire, pe domenii: jurist, structură, arhitectură, bancar): la fiecare „✓ Lămurit” sau „🚩 Semnal” și răspunsul primit. Filtru „Nelămurite” / „🚩 Semnale”.</li>
+      <li><b>Documente cerute pe e-mail</b> (ofertă scrisă, schiță cotată, fișă tehnică, draft antecontract, AC + extras CF): bifezi ce ai primit.</li>
+      <li>„Copiază raportul” pune un rezumat în clipboard pentru WhatsApp sau e-mail; „Tipărește / PDF”.</li>
+      <li><b>Comparație</b> între proiecte: total cu TVA, €/mp util, bani expuși înainte de predare, întrebări lămurite, semnale, documente.</li>
+      <li><b>Lista mea de întrebări</b> (jos): ascunzi ce nu te interesează și adaugi întrebările tale; se aplică la toate proiectele. Tot jos: definiția „predării efective”, regulile pentru prima întâlnire și ce poți negocia.</li>
     </ul>
   </section>
 

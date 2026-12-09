@@ -1,0 +1,137 @@
+---
+import Invest from '../../../layouts/Invest.astro';
+import '../../../styles/invest-portfolio.css';
+import '../../../styles/invest-leads.css';
+import { NEW_BUILD_STATUSES, NEW_BUILD_CATEGORIES } from '../../../lib/invest/types';
+import { NB_STATUS_LABEL, NB_CATEGORY_LABEL } from '../../../lib/invest/leads';
+---
+<Invest title="Bloc nou" active="blocnou">
+  <h1 class="inv-h1">Bloc nou: întrebări pentru dezvoltator</h1>
+  <p class="inv-lead">Câte o fișă pentru fiecare ansamblu: oferta (preț cu TVA, €/mp util, cât plătești înainte de predare), întrebările pentru dezvoltator și agent cu răspunsurile și semnalele 🚩, documentele primite și notițele. Se salvează singur.</p>
+
+  <section class="inv-card" aria-labelledby="nbListTitle">
+    <div class="pf-row">
+      <h2 id="nbListTitle" class="inv-h2">Proiecte</h2>
+      <button type="button" class="inv-btn inv-btn--primary" id="nbNew">+ Proiect nou</button>
+    </div>
+    <p class="inv-muted" id="nbState">Se încarcă…</p>
+    <div class="nb-cards" id="nbCards"></div>
+    <h3 class="pf-h3">Comparație</h3>
+    <div class="pf-scroll"><table class="pf-table" id="nbCompare"></table></div>
+  </section>
+
+  <section class="inv-card" id="nbEditor" aria-labelledby="nbEditTitle" hidden>
+    <div class="pf-row">
+      <h2 id="nbEditTitle" class="inv-h2">Proiect</h2>
+      <span class="nb-saved" id="nbSaved" role="status" aria-live="polite"></span>
+    </div>
+    <form class="ld-form" id="nbForm" novalidate>
+      <fieldset>
+        <legend>Proiectul</legend>
+        <label class="ld-wide">Nume proiect <input name="name" class="pf-input" maxlength="200" required autocomplete="off" /></label>
+        <label>Status <select name="status" class="pf-input">{NEW_BUILD_STATUSES.map(s => <option value={s}>{NB_STATUS_LABEL[s]}</option>)}</select></label>
+        <label>Dezvoltator <input name="developer" class="pf-input" maxlength="200" autocomplete="off" /></label>
+        <label class="ld-wide">Adresă <input name="address" class="pf-input" maxlength="300" autocomplete="off" /></label>
+        <label class="ld-wide">Link <input name="link" class="pf-input" type="url" maxlength="1000" placeholder="https://…" autocomplete="off" /></label>
+        <label>Agent <input name="agentName" class="pf-input" maxlength="120" autocomplete="off" /></label>
+        <label>Telefon / e-mail agent <input name="agentContact" class="pf-input" maxlength="200" autocomplete="off" /></label>
+        <label>Data întâlnirii <input name="meetingDate" class="pf-input" type="date" /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Oferta (fără TVA, în euro)</legend>
+        <label>Suprafață utilă (mp) <input name="usableArea" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
+        <label>Balcon / terasă (mp) <input name="terraceArea" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
+        <label>Preț apartament fără TVA (€) <input name="priceNoVatEur" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
+        <label>Cotă TVA apartament (%) <input name="vatRate" class="pf-input" inputmode="decimal" placeholder="21" autocomplete="off" /></label>
+        <label>Parcare / boxă fără TVA (€) <input name="parkingNoVatEur" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
+        <label>Cotă TVA parcare (%) <input name="parkingVatRate" class="pf-input" inputmode="decimal" placeholder="ca la apartament" autocomplete="off" /></label>
+        <label>Avans total țintă (%) <input name="downTotal" class="pf-input" inputmode="decimal" placeholder="ex. 20" autocomplete="off" /></label>
+        <label>1. Rezervare (%) <input name="reservation" class="pf-input" inputmode="decimal" placeholder="ex. 1" autocomplete="off" /></label>
+        <label>2. Antecontract la notar (%) <input name="preContract" class="pf-input" inputmode="decimal" placeholder="ex. 5" autocomplete="off" /></label>
+        <label>3. Tranșă intermediară (%) <input name="intermediate" class="pf-input" inputmode="decimal" placeholder="opțional" autocomplete="off" /></label>
+        <label>Marjă curs dezvoltator (%) <input name="fxMargin" class="pf-input" inputmode="decimal" placeholder="ex. 1,5" autocomplete="off" /></label>
+      </fieldset>
+      <dl class="nb-calc" id="nbCalc"></dl>
+
+      <fieldset>
+        <legend>Întrebări</legend>
+        <div class="ld-wide nb-filter" id="nbFilter" role="group" aria-label="Arată întrebările">
+          <button type="button" class="inv-btn" data-f="all" aria-pressed="true">Toate</button>
+          <button type="button" class="inv-btn" data-f="open">Nelămurite</button>
+          <button type="button" class="inv-btn" data-f="flag">🚩 Semnale</button>
+        </div>
+        <div class="ld-wide nb-bar" id="nbBar"><span></span></div>
+        <p class="ld-wide inv-muted" id="nbProgress"></p>
+        <div class="ld-wide" id="nbQuestions"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Documente cerute pe e-mail</legend>
+        <div class="ld-checks" id="nbDocs"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Notițe</legend>
+        <label class="ld-wide">Impresii generale și observații <textarea name="notes" class="pf-input" rows="5" maxlength="20000"></textarea></label>
+      </fieldset>
+
+      <div class="pf-actions ld-actions">
+        <button type="button" class="inv-btn inv-btn--primary" id="nbReport">Copiază raportul</button>
+        <button type="button" class="inv-btn" id="nbPrint">Tipărește / PDF</button>
+        <button type="button" class="inv-btn" id="nbDelete">Șterge proiectul</button>
+        <button type="button" class="inv-btn inv-btn--ghost" id="nbClose">Închide</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="inv-card nb-ref" aria-labelledby="nbRefTitle">
+    <h2 id="nbRefTitle" class="inv-h2">De ținut minte la întâlnire</h2>
+    <details>
+      <summary>Ce trebuie să însemne „predare efectivă” în contract (nu doar acte și chei)</summary>
+      <ul>
+        <li>Proces-verbal de recepție la terminarea lucrărilor (PVRTL) semnat cu autoritățile;</li>
+        <li>dezmembrare și intabulare individuală în Cartea Funciară + acordul băncii dezvoltatorului de radiere a ipotecii;</li>
+        <li>utilități definitive branșate, cu contoare individuale funcționale (curent, apă, canalizare, încălzire/gaz);</li>
+        <li>spații comune și lifturi funcționale, apartament locuibil, fără vicii majore (gata de mutare).</li>
+      </ul>
+    </details>
+    <details>
+      <summary>4 reguli la prima întâlnire</summary>
+      <ol>
+        <li>Nu spui că e prima achiziție: eviți presiunea emoțională și urgența artificială.</li>
+        <li>Nu spui bugetul maxim real: lași marjă pentru TVA, parcare, notar și mobilare.</li>
+        <li>Folosești „echipa invizibilă” (avocat + broker de credite): „Trimiteți-mi oferta și draftul pe e-mail, le verific cu ei.”</li>
+        <li>Ceri fapte scrise, nu promisiuni verbale: orice dotare contează doar dacă apare în anexa tehnică a contractului.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Ce poți negocia</summary>
+      <ol>
+        <li><b>Tranșele și predarea efectivă</b>: rezervare mică, antecontract notat în CF, restul avansului și creditul doar la predarea efectivă.</li>
+        <li><b>Parcarea / boxa</b>: discount la pachet dacă mergi pe prețul de listă al apartamentului.</li>
+        <li><b>Cursul</b>: plățile în lei la cursul BNR din ziua plății, fără marjă.</li>
+        <li><b>Prețul de listă</b>: compari €/mp util cu alte proiecte din zonă și ceri oferta de presale.</li>
+        <li><b>Finisaje / dotări</b>: AC montat, upgrade la parchet sau sanitare, pregătire pentru stație EV.</li>
+        <li><b>Clauzele din antecontract</b>: notare în CF, penalități în oglindă, definiția predării efective.</li>
+      </ol>
+      <p class="inv-muted">Regula de bază: la prima întâlnire nu semnezi nimic, nu plătești rezervarea și nu negociezi prețul final; obții oferta scrisă și o compari cu alte 2–3 proiecte.</p>
+    </details>
+  </section>
+
+  <section class="inv-card" id="nbTplCard" aria-labelledby="nbTplTitle">
+    <h2 id="nbTplTitle" class="inv-h2">Lista mea de întrebări</h2>
+    <p class="inv-muted">Lista pornește de la ghidul tău de întâlnire. Ascunde ce nu te interesează și adaugă întrebările tale; se aplică la toate proiectele.</p>
+    <form class="pf-form" id="nbTplForm" novalidate>
+      <label>Domeniu <select name="category" class="pf-input">{NEW_BUILD_CATEGORIES.map(c => <option value={c}>{NB_CATEGORY_LABEL[c]}</option>)}</select></label>
+      <label class="pf-wide">Întrebarea <input name="title" class="pf-input" maxlength="500" required autocomplete="off" /></label>
+      <label class="pf-wide">De ce contează <small>opțional</small> <input name="why" class="pf-input" maxlength="1000" autocomplete="off" /></label>
+      <div class="pf-actions"><button type="submit" class="inv-btn inv-btn--primary">Adaugă întrebarea</button></div>
+    </form>
+    <div id="nbTpl"></div>
+  </section>
+</Invest>
+
+<script>
+  import '../../../scripts/invest/newbuild';
+</script>
