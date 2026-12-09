@@ -4,6 +4,7 @@ import {
   SCHEMA_VERSION, ACCOUNT_TYPES, CURRENCIES, TX_TYPES, DOC_NAMES, IMPORT_FIELDS,
   NET_WORTH_ASSET_CATEGORIES, LIABILITY_KINDS,
   type DocName,
+  LEAD_STATUSES, INSTALL_STATES, HEATING_KINDS, SEISMIC_STATES, PROPERTY_CONDITIONS, NEW_BUILD_CATEGORIES, NEW_BUILD_STATUSES,
 } from './types';
 
 export const MAX_DOC_BYTES = 5 * 1024 * 1024;
@@ -215,6 +216,37 @@ const realEstate = record({
   compare: [list(id, 3), false],
 });
 
+
+const intIn = (min: number, max: number) => range(min, max, true);
+const propertyLead = record({
+  id: [id, true], title: [str(200), true], status: [oneOf(LEAD_STATUSES), true], createdAt: [date, true], updatedAt: [date, true],
+  link: [str(1000), false], source: [str(120), false], contactName: [str(120), false], contactPhone: [str(60), false],
+  address: [str(300), false], zone: [str(120), false], rooms: [range(0, 50), false], usableArea: [range(0, 10_000), false],
+  floor: [intIn(-5, 200), false], floorsTotal: [intIn(0, 200), false], yearBuilt: [intIn(1700, 2100), false], elevator: [bool, false],
+  heating: [oneOf(HEATING_KINDS), false], electric: [oneOf(INSTALL_STATES), false], electricYear: [intIn(1900, 2100), false],
+  plumbing: [oneOf(INSTALL_STATES), false], plumbingYear: [intIn(1900, 2100), false], windows: [oneOf(['termopan', 'vechi', 'necunoscut']), false],
+  seismic: [oneOf(SEISMIC_STATES), false], condition: [oneOf(PROPERTY_CONDITIONS), false], parking: [str(200), false], balcony: [bool, false],
+  monthlyCostsRon: [range(0, 1e6), false], askingPriceEur: [range(0, 1e9), false], negotiatedPriceEur: [range(0, 1e9), false],
+  rating: [intIn(1, 5), false], nextAction: [str(300), false], nextActionDate: [date, false],
+  checks: [strMap(bool, 100), false], log: [list(record({ date: [date, true], text: [str(5000), true] }), 500), false],
+  notes: [str(20_000), false], scenarioId: [id, false],
+});
+const nbQuestion = record({ id: [id, true], category: [oneOf(NEW_BUILD_CATEGORIES), true], title: [str(500), true], why: [str(1000), false] });
+const share = range(0, 1);
+const newBuilds = record({
+  projects: [list(record({
+    id: [id, true], name: [str(200), true], status: [oneOf(NEW_BUILD_STATUSES), true], developer: [str(200), false], address: [str(300), false],
+    link: [str(1000), false], agentName: [str(120), false], agentContact: [str(200), false], meetingDate: [date, false],
+    usableArea: [range(0, 10_000), false], terraceArea: [range(0, 10_000), false], priceNoVatEur: [range(0, 1e9), false],
+    vatRate: [share, false], parkingNoVatEur: [range(0, 1e8), false], parkingVatRate: [share, false],
+    downTotal: [share, false], reservation: [share, false], preContract: [share, false], intermediate: [share, false], fxMargin: [range(0, 0.2), false],
+    answers: [strMap(record({ status: [oneOf(['open', 'ok', 'flag']), true], answer: [str(10_000), false] }), 300), true],
+    docs: [strMap(bool, 50), false], notes: [str(20_000), false], updatedAt: [date, true],
+  }), 100), true],
+  customQuestions: [list(nbQuestion, 200), false],
+  hiddenQuestions: [list(id, 200), false],
+});
+
 const data = record({
   version: [versionCheck, true], settings: [settings, true], accounts: [list(account, 500), true],
   instruments: [list(instrument, 2000), true], transactions: [list(transaction), true],
@@ -225,6 +257,8 @@ const data = record({
   importPresets: [list(importPreset, 50), false],
   calendar: [calendar, false],
   realEstate: [realEstate, false],
+  propertyLeads: [list(propertyLead, 1000), false],
+  newBuilds: [newBuilds, false],
   journal: [list(record({
     id: [id, true], date: [date, true], title: [str(200), true], text: [str(10_000), true],
     txIds: [list(id, 50), false], instrumentId: [id, false], review: [str(10_000), false], reviewedOn: [date, false],

@@ -1,0 +1,125 @@
+---
+import Invest from '../../../layouts/Invest.astro';
+import '../../../styles/invest-portfolio.css';
+import '../../../styles/invest-leads.css';
+import { LEAD_STATUSES, HEATING_KINDS, INSTALL_STATES, SEISMIC_STATES, PROPERTY_CONDITIONS } from '../../../lib/invest/types';
+import { LEAD_STATUS_LABEL, HEATING_LABEL, INSTALL_LABEL, SEISMIC_LABEL, CONDITION_LABEL } from '../../../lib/invest/leads';
+---
+<Invest title="Lead-uri apartamente" active="leaduri">
+  <h1 class="inv-h1">Lead-uri apartamente</h1>
+  <p class="inv-lead">Apartamentele la vânzare pe care le suni: ce ai aflat, prețul cerut și negociat, statusul și următorul pas. Totul se salvează în registrul tău privat.</p>
+
+  <section class="inv-card" aria-labelledby="ldListTitle">
+    <h2 id="ldListTitle" class="inv-h2">Lista</h2>
+    <dl class="inv-stats" id="ldStats"></dl>
+    <div class="pf-row ld-toolbar">
+      <button type="button" class="inv-btn inv-btn--primary" id="ldNew">+ Lead nou</button>
+      <label class="pf-inline">Caută <input id="ldSearch" class="pf-input" type="search" placeholder="zonă, titlu, telefon…" autocomplete="off" /></label>
+      <label class="pf-inline">Status
+        <select id="ldStatus" class="pf-input">
+          <option value="active">Active (fără cumpărate/respinse)</option>
+          <option value="all">Toate</option>
+          {LEAD_STATUSES.map(s => <option value={s}>{LEAD_STATUS_LABEL[s]}</option>)}
+        </select>
+      </label>
+      <label class="pf-inline">Ordonează
+        <select id="ldSort" class="pf-input">
+          <option value="updated">Actualizate recent</option>
+          <option value="next">Următorul pas (data)</option>
+          <option value="price">Preț</option>
+          <option value="sqm">€ / mp util</option>
+          <option value="rating">Nota mea</option>
+          <option value="year">An construcție (nou → vechi)</option>
+        </select>
+      </label>
+      <button type="button" class="inv-btn" id="ldCsv">Exportă CSV</button>
+    </div>
+    <p class="inv-muted" id="ldState">Se încarcă…</p>
+    <div class="pf-scroll"><table class="pf-table ld-table" id="ldTable"></table></div>
+  </section>
+
+  <section class="inv-card" id="ldEditor" aria-labelledby="ldEditTitle" hidden>
+    <div class="pf-row">
+      <h2 id="ldEditTitle" class="inv-h2">Lead nou</h2>
+      <span class="inv-muted" id="ldCalc"></span>
+    </div>
+    <ul class="pf-warnings" id="ldFlags" hidden></ul>
+    <form class="ld-form" id="ldForm" novalidate>
+      <input type="hidden" name="id" />
+      <fieldset>
+        <legend>Anunț și contact</legend>
+        <label class="ld-wide">Titlu <input name="title" class="pf-input" maxlength="200" required placeholder="ex. 2 camere, Tineretului, et. 3" autocomplete="off" /></label>
+        <label>Status <select name="status" class="pf-input">{LEAD_STATUSES.map(s => <option value={s}>{LEAD_STATUS_LABEL[s]}</option>)}</select></label>
+        <label>Nota mea (1–5) <select name="rating" class="pf-input"><option value="">—</option>{[1, 2, 3, 4, 5].map(n => <option value={String(n)}>{'★'.repeat(n)}</option>)}</select></label>
+        <label class="ld-wide">Link anunț <input name="link" class="pf-input" type="url" maxlength="1000" placeholder="https://…" autocomplete="off" /></label>
+        <label>Sursa <input name="source" class="pf-input" maxlength="120" list="ldSources" autocomplete="off" /></label>
+        <datalist id="ldSources"><option value="Imobiliare.ro" /><option value="Storia" /><option value="OLX" /><option value="Agenție" /><option value="Proprietar direct" /><option value="Recomandare" /></datalist>
+        <label>Persoană de contact <input name="contactName" class="pf-input" maxlength="120" autocomplete="off" /></label>
+        <label>Telefon <input name="contactPhone" class="pf-input" type="tel" maxlength="60" autocomplete="off" /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Locație și clădire</legend>
+        <label>Zonă / cartier <input name="zone" class="pf-input" maxlength="120" autocomplete="off" /></label>
+        <label class="ld-wide">Adresă <input name="address" class="pf-input" maxlength="300" autocomplete="off" /></label>
+        <label>Camere <input name="rooms" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
+        <label>Suprafață utilă (mp) <input name="usableArea" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
+        <label>Etaj <input name="floor" class="pf-input" inputmode="numeric" placeholder="0 = parter" autocomplete="off" /></label>
+        <label>Etaje bloc <input name="floorsTotal" class="pf-input" inputmode="numeric" autocomplete="off" /></label>
+        <label>An construcție <input name="yearBuilt" class="pf-input" inputmode="numeric" autocomplete="off" /></label>
+        <label>Lift <select name="elevator" class="pf-input"><option value="">—</option><option value="true">Da</option><option value="false">Nu</option></select></label>
+        <label>Risc seismic <select name="seismic" class="pf-input"><option value="">—</option>{SEISMIC_STATES.map(s => <option value={s}>{SEISMIC_LABEL[s]}</option>)}</select></label>
+        <label>Parcare <input name="parking" class="pf-input" maxlength="200" placeholder="ex. loc în curte, stradă" autocomplete="off" /></label>
+        <label>Balcon <select name="balcony" class="pf-input"><option value="">—</option><option value="true">Da</option><option value="false">Nu</option></select></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Stare și instalații</legend>
+        <label>Starea apartamentului <select name="condition" class="pf-input"><option value="">—</option>{PROPERTY_CONDITIONS.map(s => <option value={s}>{CONDITION_LABEL[s]}</option>)}</select></label>
+        <label>Instalație electrică <select name="electric" class="pf-input"><option value="">—</option>{INSTALL_STATES.map(s => <option value={s}>{INSTALL_LABEL[s]}</option>)}</select></label>
+        <label>…schimbată în anul <input name="electricYear" class="pf-input" inputmode="numeric" autocomplete="off" /></label>
+        <label>Instalație sanitară <select name="plumbing" class="pf-input"><option value="">—</option>{INSTALL_STATES.map(s => <option value={s}>{INSTALL_LABEL[s]}</option>)}</select></label>
+        <label>…schimbată în anul <input name="plumbingYear" class="pf-input" inputmode="numeric" autocomplete="off" /></label>
+        <label>Încălzire <select name="heating" class="pf-input"><option value="">—</option>{HEATING_KINDS.map(s => <option value={s}>{HEATING_LABEL[s]}</option>)}</select></label>
+        <label>Tâmplărie <select name="windows" class="pf-input"><option value="">—</option><option value="termopan">Termopan</option><option value="vechi">Veche</option><option value="necunoscut">Nu știu</option></select></label>
+        <label>Întreținere (lei / lună) <input name="monthlyCostsRon" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Preț și pasul următor</legend>
+        <label>Preț cerut (€) <input name="askingPriceEur" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
+        <label>Preț negociat (€) <input name="negotiatedPriceEur" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
+        <label class="ld-wide">Următorul pas <input name="nextAction" class="pf-input" maxlength="300" placeholder="ex. vizionare joi 18:00, sun după-amiază" autocomplete="off" /></label>
+        <label>Data <input name="nextActionDate" class="pf-input" type="date" /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>De întrebat la telefon</legend>
+        <div class="ld-checks" id="ldChecks"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Jurnal apeluri și vizionări</legend>
+        <div class="ld-log" id="ldLog"></div>
+        <div class="ld-logadd">
+          <input type="date" id="ldLogDate" class="pf-input" aria-label="Data notiței" />
+          <input id="ldLogText" class="pf-input" maxlength="5000" placeholder="ce ai aflat la telefon / la vizionare" aria-label="Notița" autocomplete="off" />
+          <button type="button" class="inv-btn" id="ldLogAdd">Adaugă</button>
+        </div>
+        <label class="ld-wide">Notițe generale <textarea name="notes" class="pf-input" rows="4" maxlength="20000"></textarea></label>
+      </fieldset>
+
+      <div class="pf-actions ld-actions">
+        <button type="submit" class="inv-btn inv-btn--primary">Salvează</button>
+        <button type="button" class="inv-btn" id="ldAnalyze" title="Creează o oportunitate în Imobiliare cu prețul acestui apartament">Analizează în Imobiliare</button>
+        <button type="button" class="inv-btn" id="ldDelete">Șterge</button>
+        <button type="button" class="inv-btn inv-btn--ghost" id="ldClose">Închide</button>
+        <span class="inv-muted" id="ldDirty" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+  </section>
+</Invest>
+
+<script>
+  import '../../../scripts/invest/leads';
+</script>
