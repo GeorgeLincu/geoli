@@ -65,7 +65,7 @@ interface FieldDef {
 const setOrDelete = <T extends object, K extends keyof T>(o: T, k: K, v: T[K] | undefined) => {
   if (v === undefined) delete o[k]; else o[k] = v;
 };
-const projField = (k: 'planToAge' | 'correlation', def: number): FieldDef => ({
+const projField = (k: 'planToAge' | 'correlation' | 'returnOverride', def?: number): FieldDef => ({
   get: s => s.projection?.[k], set: (_s, v) => setOrDelete(proj(), k, v), def,
 });
 const FIELDS: Record<string, FieldDef> = {
@@ -79,6 +79,7 @@ const FIELDS: Record<string, FieldDef> = {
   swr: { get: s => s.swr, set: (s, v) => setOrDelete(s, 'swr', v), def: DEFAULTS.swr, pct: true },
   inflation: { get: s => s.inflation, set: (s, v) => setOrDelete(s, 'inflation', v), def: DEFAULTS.inflation, pct: true },
   correlation: projField('correlation', DEFAULTS.correlation),
+  returnOverride: { ...projField('returnOverride'), pct: true },
 };
 
 const toShown = (v: number, pct?: boolean) => String(pct ? Math.round(v * 100 * 1000) / 1000 : Math.round(v * 1000) / 1000);
@@ -145,7 +146,8 @@ function renderClassTable() {
   const stats = Object.keys(weights).length
     ? portfolioStats(weights, settings.projection?.assumptions, settings.projection?.correlation ?? DEFAULTS.correlation)
     : null;
-  $('pRet').textContent = stats ? fmtPct(stats.ret, 2) : '—';
+  const override = settings.projection?.returnOverride;
+  $('pRet').textContent = override !== undefined ? `${fmtPct(override, 2)} (setat de tine; din clase: ${stats ? fmtPct(stats.ret, 2) : '—'})` : stats ? fmtPct(stats.ret, 2) : '—';
   $('pVol').textContent = stats ? fmtPct(stats.vol, 1) : '—';
   $('weightsNote').textContent = fromTargets
     ? 'Ponderile vin din alocarea-țintă (pagina Portofoliu). Randamentele și volatilitățile le setezi aici.'

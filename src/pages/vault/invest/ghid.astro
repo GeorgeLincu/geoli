@@ -110,16 +110,16 @@ const TOC = [
 
   <section class="inv-card gd" id="portofoliu">
     <h2 class="inv-h2">Portofoliu</h2>
-    <p>Totul se calculează din tranzacții. Data de sus („Evaluare la”) îți arată portofoliul la orice zi din trecut.</p>
+    <p>Totul se calculează din tranzacții. Data de sus („Evaluare la”) e mereu azi (și dacă lași pagina deschisă peste noapte); dacă alegi altă zi, vezi portofoliul de atunci, iar „Înapoi la azi” revine. În Poziții ai și graficul <b>Evoluția portofoliului</b> (valoare vs bani investiți).</p>
     <dl class="gd-dl">
       <dt>Poziții</dt><dd>Cantitate, cost mediu ponderat, preț, valoare în EUR și RON, câștig nerealizat. Lângă preț: <b>piață</b> (preț automat sau corectat), <b>nominal</b> (titluri de stat), <b>cost</b> (nu există preț).</dd>
       <dt>Tranzacții</dt><dd>Adaugi / editezi / ștergi. Tipuri: cumpărare, vânzare, dividend, dobândă, comision, depunere, retragere, transfer. Butoane „Exportă CSV” și „Importă CSV”. <b>Modificare în masă</b>: filtrezi după cont și/sau instrument, „Selectează toate afișate” (sau bifezi rânduri), apoi „Schimbă moneda”, „Mută în cont” sau „Șterge”. La schimbarea monedei îți propune să schimbi și moneda instrumentului; sumele rămân aceleași. Și când schimbi moneda unui instrument (Editează), îți propune să schimbi și tranzacțiile lui.</dd>
       <dt>Alocare</dt><dd>Graficul clasă → regiune → instrument, actual vs țintă cu benzi, <b>Rebalansare prin contribuții</b> (scrii suma, „Calculează”) și <b>Ținta ta de alocare</b>.</dd>
-      <dt>Titluri de stat</dt><dd>Scadențele pe ani, apoi <b>Datele titlurilor</b>: un tabel cu toate titlurile, unde completezi moneda, scadența, cuponul (% pe an), valoarea nominală pe unitate și câte plăți de cupon sunt pe an. „Completează din ticker” citește luna scadenței și moneda din simbol (R3202AE = februarie 2032, EUR; fără „E” = RON); ziua exactă, cuponul și nominalul le iei din prospect. „Salvează datele titlurilor”. Dedesubt: <b>Încasări viitoare pe ani</b> (cupoane și sume de la scadență, grafic în lei la cursul de azi) și <b>Următoarele 12 luni</b>. Pe luni le vezi și în Calendar.</dd>
+      <dt>Titluri de stat</dt><dd>Scadențele pe ani, apoi <b>Datele titlurilor</b>: un tabel cu toate titlurile, unde completezi moneda, scadența, cuponul (% pe an), valoarea nominală pe unitate și câte plăți de cupon sunt pe an. „Completează din ticker” citește luna scadenței și moneda din simbol (R3202AE = februarie 2032, EUR; fără „E” = RON); ziua exactă, cuponul și nominalul le iei din prospect. „Salvează datele titlurilor”. Dedesubt: <b>Încasări viitoare pe ani</b> (cupoane și sume de la scadență, grafic în lei la cursul de azi) și <b>Următoarele 12 luni</b>. Pe luni le vezi și în Calendar. Tot aici: <b>Vinde anticipat</b> (pe rândul titlului: unități, suma încasată, comision → se înregistrează ca vânzare), <b>Cupoane deja încasate</b> (calculate din datele titlului; „Înregistrează cupoanele lipsă” le adaugă ca Dobândă, neimpozabile) și, dacă un titlu are altă clasă decât „Titluri de stat”, butonul care o corectează (altfel intră greșit la alocare și taxe).</dd>
       <dt>Pilon 2/3</dt><dd>Valori introduse de tine din când în când (din extrasul fondului).</dd>
       <dt>Conturi &amp; instrumente</dt><dd>Lista conturilor și a instrumentelor; aici setezi sursa de preț și TER-ul.</dd>
       <dt>Cursuri &amp; prețuri</dt><dd>Ultimul curs BNR, cursuri manuale (folosite doar unde lipsește BNR) și corecții manuale de preț.</dd>
-      <dt>Câștiguri &amp; venituri</dt><dd>Pe an sau „Toți anii”: vânzările cu câștigul în lei (cost la cursul BNR din ziua cumpărării, încasare la cursul din ziua vânzării), dividende și dobânzi.</dd>
+      <dt>Câștiguri &amp; venituri</dt><dd><b>Pe ani</b>: realizat (din vânzări), nerealizat la final de an și cât s-a schimbat în acel an, dividende, dobânzi/cupoane și cât din ele sunt neimpozabile (titluri de stat). Dedesubt, pe an sau „Toți anii”: vânzările cu câștigul în lei (cost la cursul BNR din ziua cumpărării, încasare la cursul din ziua vânzării), dividende și dobânzi.</dd>
     </dl>
   </section>
 
@@ -168,7 +168,7 @@ const TOC = [
     <ul>
       <li>Pe luni, în trecut și viitor: <b>cupoane</b> și <b>scadențe</b> Tezaur/Fidelis, <b>dividende așteptate</b>, <b>alte încasări</b> planificate și ce ai <b>încasat</b> efectiv.</li>
       <li><b>Dividende așteptate</b>: pentru fiecare instrument alegi „manual” (lunile plății și suma pe unitate) sau „ca anul trecut” (repetă plățile primite). Nimic nu e inventat.</li>
-      <li>Sume brute, impozit estimat (din Taxe) și nete; EUR sau RON.</li>
+      <li>Sume brute, impozit estimat (din Taxe) și nete; „fiecare în moneda lui” (totaluri separate pe EUR și RON) sau totul convertit în RON ori EUR.</li>
       <li><b>De reinvestit</b>: pe o scadență apeși marcajul și poți cere un e-mail cu N zile înainte (cere ca alertele pe e-mail să fie pornite).</li>
     </ul>
   </section>
@@ -189,7 +189,7 @@ const TOC = [
     <h2 class="inv-h2">Plan &amp; proiecție</h2>
     <ul>
       <li><b>Datele tale</b>: vârsta, capitalul (din portofoliu sau manual), contribuția lunară și cât crește pe an, anii de investit, cheltuielile dorite la pensie (în banii de azi), SWR, inflația.</li>
-      <li><b>Ipoteze</b>: randament și volatilitate pe clase de active, ponderile din ținta ta.</li>
+      <li><b>Ipoteze</b>: randament și volatilitate pe clase de active, ponderile din ținta ta. Dacă vrei o cifră mai prudentă, scrie-o la <b>„Randament real estimat al portofoliului”</b>: se folosește ea în locul celei calculate din clase.</li>
       <li><b>Rezultat</b>: numărul FI (cheltuieli ÷ SWR), Coast FI, ani până la FI; proiecția în „Bani de azi” sau „Nominal”.</li>
       <li><b>Monte Carlo</b>: probabilitatea de succes și intervalul p10–p90; „Altă sămânță” rulează alte scenarii aleatoare. Modul „bootstrap” folosește randamente istorice pe care le lipești tu.</li>
       <li><b>Senzitivitate</b>: ce îți mută cel mai mult vârsta FI. <b>Scenarii</b>: „Salvează ca scenariu” și compari.</li>

@@ -23,6 +23,7 @@ const common = (): Record<string, TaxParam> => ({
   'div.foreignCredit': p(1, CF, 'CF art. 131: credit capped at the RO tax, per country and income type; proof = document from the foreign tax authority or the payer/withholding agent.'),
   'div.usTreatyRate': p(0.1, US_TREATY, 'US–Romania treaty art. 10(2): US withholding on dividends at most 10% (with W-8BEN).'),
   'int.rate': p(0.1, CF, 'CF art. 97 alin. (1)-(3), art. 64. Unchanged 2025–2027.'),
+  'cg.govExempt': p(0, CF, 'NOT researched: left at 0 (gains taxed like other sales) as the prudent default. Check the non-taxable investment income article of the Codul fiscal and set it to 1 only if gains on government securities are exempt.'),
   'int.govExempt': p(1, CF, 'CF art. 93 alin. (1) lit. a): interest on government securities (Tezaur, Fidelis) is non-taxable.'),
   'cass.rate': p(0.1, CF, 'CF art. 156.'),
   'cass.t1': p(6, CF, 'CF art. 170 alin. (2)-(3): 6–12 minimum wages → base of 6.'),

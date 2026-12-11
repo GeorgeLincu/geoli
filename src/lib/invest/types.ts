@@ -87,6 +87,8 @@ export interface ProjectionSettings {
   weights?: Partial<Record<AssetClass, number>>;
   /** Average correlation between asset classes (normal Monte Carlo) */
   correlation?: number;
+  /** George's own expected real return of the whole portfolio (decimal); replaces the one computed from the classes */
+  returnOverride?: number;
   mcMode?: 'normal' | 'bootstrap';
   mcRuns?: number;
   mcSeed?: number;

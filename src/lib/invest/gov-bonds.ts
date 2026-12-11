@@ -98,3 +98,48 @@ export function setTransactionsCurrency(data: InvestData, ids: ReadonlySet<strin
   for (const t of data.transactions) if (ids.has(t.id) && t.currency !== currency) { t.currency = currency; n++; }
   return n;
 }
+
+// ─── Coupons already due (past) ───
+
+export interface PastCoupon {
+  date: string;
+  instrumentId: string;
+  accountId: string;
+  currency: Currency;
+  quantity: number;
+  amount: number;
+  /** An interest transaction of the same instrument and account exists within ±31 days */
+  recorded: boolean;
+}
+
+const daysApart = (a: string, b: string) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
+const dayBefore = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Coupons that should already have been paid: every coupon date (counted back from the maturity) after the first
+ * purchase and up to `today`, for the units held the day before. Needs maturity, coupon and face value.
+ * `ledgerAt(date)` returns the ledger as of a date (positions per account).
+ */
+export function pastCoupons(data: InvestData, ledgerAt: (date: string) => Ledger, today: string): PastCoupon[] {
+  const freq = new Map((data.calendar?.bonds ?? []).map(b => [b.instrumentId, b.frequency]));
+  const out: PastCoupon[] = [];
+  for (const inst of data.instruments) {
+    if (!inst.maturity || !inst.coupon || inst.faceValue === undefined) continue;
+    const buys = data.transactions.filter(t => t.instrumentId === inst.id && t.type === 'buy').map(t => t.date).sort();
+    if (!buys.length) continue;
+    const first = buys[0];
+    const step = 12 / (freq.get(inst.id) ?? 1);
+    for (let k = 0; k < 12 * 100; k += step) {
+      const d = addMonths(inst.maturity, -k);
+      if (d <= first) break;
+      if (d > today) continue;
+      const before = ledgerAt(dayBefore(d));
+      for (const p of before.positions.filter(x => x.instrumentId === inst.id && x.quantity > 0)) {
+        const amount = (p.quantity * inst.faceValue * inst.coupon) / (freq.get(inst.id) ?? 1);
+        const recorded = data.transactions.some(t => t.type === 'interest' && t.instrumentId === inst.id && t.accountId === p.accountId && daysApart(t.date, d) <= 31);
+        out.push({ date: d, instrumentId: inst.id, accountId: p.accountId, currency: inst.currency, quantity: p.quantity, amount, recorded });
+      }
+    }
+  }
+  return out.sort((a, b) => b.date.localeCompare(a.date));
+}

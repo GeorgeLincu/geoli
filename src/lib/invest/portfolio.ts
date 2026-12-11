@@ -141,10 +141,18 @@ export function matchTarget(h: Pick<Holding, 'instrumentId' | 'assetClass' | 're
     const t = targets.find(t => t.instrumentId === h.instrumentId);
     if (t) return t;
   }
-  return targets.find(t => !t.instrumentId && t.assetClass === h.assetClass && t.region === h.region)
-    ?? targets.find(t => !t.instrumentId && !t.region && t.assetClass === h.assetClass)
+  const exact = targets.find(t => !t.instrumentId && t.assetClass === h.assetClass && t.region === h.region)
+    ?? targets.find(t => !t.instrumentId && !t.region && t.assetClass === h.assetClass);
+  if (exact) return exact;
+  // A target for „Obligațiuni” also takes government bonds (and vice versa) when there is no row for the other class
+  const sibling = RELATED_CLASS[h.assetClass];
+  if (!sibling) return null;
+  return targets.find(t => !t.instrumentId && t.assetClass === sibling && t.region === h.region)
+    ?? targets.find(t => !t.instrumentId && !t.region && t.assetClass === sibling)
     ?? null;
 }
+
+const RELATED_CLASS: Partial<Record<Holding['assetClass'], Holding['assetClass']>> = { gov_bond: 'bond', bond: 'gov_bond' };
 
 export interface DriftRow {
   target: TargetAllocation;
