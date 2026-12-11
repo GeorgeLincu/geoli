@@ -64,6 +64,7 @@ export const TAX_PARAMS: ParamDef[] = [
   { key: 'div.usTreatyRate', group: 'dividends', kind: 'rate', used: false, label: 'Reținerea SUA pe dividende cu formularul W-8BEN (tratatul RO–SUA)', help: 'Doar informativ: pagina te avertizează dacă reținerea e mai mare.' },
   { key: 'int.rate', group: 'interest', kind: 'rate', used: true, label: 'Impozit pe dobânzi' },
   { key: 'int.govExempt', group: 'interest', kind: 'flag', used: true, label: 'Dobânzile la titluri de stat (Tezaur, Fidelis) sunt neimpozabile' },
+  { key: 'cg.govExempt', group: 'gains', kind: 'flag', used: true, label: 'Câștigurile din vânzarea titlurilor de stat sunt neimpozabile', help: 'Nu e preîncărcat: bifează doar după ce verifici în Codul fiscal (veniturile neimpozabile din investiții).' },
   { key: 'cass.rate', group: 'cass', kind: 'rate', used: true, label: 'Cota CASS' },
   { key: 'cass.minWage', group: 'cass', kind: 'ron', used: true, label: 'Salariul minim brut folosit pentru plafoanele CASS (lei/lună)' },
   { key: 'cass.t1', group: 'cass', kind: 'number', used: true, label: 'Plafon 1 (număr de salarii minime)' },
@@ -105,7 +106,7 @@ export const flag = (set: TaxRuleSet, key: string) => pv(set, key) !== 0;
 
 /** Keys the calculation needs that the rule set doesn't define. */
 export function missingParams(set: TaxRuleSet): string[] {
-  const optional = new Set(['cass.t4']);
+  const optional = new Set(['cass.t4', 'cg.govExempt']);
   return TAX_PARAMS.filter(d => d.used && !optional.has(d.key) && !(d.key in set.params)).map(d => d.key);
 }
 
@@ -449,6 +450,8 @@ export interface SaleRow {
   withheldRon?: number | null;
   expectedWithholdingRon?: number;
   withholdingEstimated?: boolean;
+  /** Government bond sale, exempt when `cg.govExempt` is set */
+  exempt?: boolean;
 }
 
 export interface IncomeTaxRow {
@@ -527,6 +530,11 @@ export function buildTaxYear(input: TaxYearInput): TaxYear {
       row.gainRon = a === null ? null : r.gain * a;
     }
     if (row.gainRon === null) { missing.push(r.txId); sales.push(row); continue; }
+    if (flag(set, 'cg.govExempt') && isGovInterest(accounts.get(r.accountId), instruments.get(r.instrumentId))) {
+      row.exempt = true;
+      sales.push(row);
+      continue;
+    }
     if (category === 'ro') {
       const t = txs.get(r.txId);
       const s = splits.get(r.txId) ?? { longQty: 0, shortQty: r.quantity };

@@ -15,6 +15,7 @@ const personal = [
 const general = [
   { id: 'swr', label: 'Rată de retragere sigură (SWR)', unit: '%', min: 2, max: 6, step: 0.1, pct: true },
   { id: 'inflation', label: 'Inflație estimată', unit: '%/an', min: 0, max: 15, step: 0.1, pct: true },
+  { id: 'returnOverride', label: 'Randament real estimat al portofoliului (opțional)', unit: '%/an', min: -2, max: 10, step: 0.1, pct: true, hint: 'Gol = se calculează din ipotezele pe clase de mai jos. Scrie o cifră mai prudentă (după inflație) dacă vrei să o folosești în locul lor.' },
   { id: 'correlation', label: 'Corelație medie între clase', unit: '', min: -0.5, max: 1, step: 0.05, hint: 'Folosită pentru volatilitatea portofoliului în Monte Carlo „normal”.' },
 ];
 const CLASSES = [

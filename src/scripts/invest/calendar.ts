@@ -72,7 +72,13 @@ let months: MonthTotal[] = [];
 let chart: ReturnType<typeof mountChart> | null = null;
 let mailOn: boolean | null = null;
 
-const display = () => $<HTMLSelectElement>('#currency').value as Currency;
+const ORIG = 'orig';
+/** „fiecare în moneda lui”: amounts stay in their own currency; totals are shown per currency */
+const perCurrency = () => $<HTMLSelectElement>('#currency').value === ORIG;
+/** Currency used for converted totals; in per-currency mode the chart still needs one, so RON */
+const display = () => (perCurrency() ? 'RON' : $<HTMLSelectElement>('#currency').value) as Currency;
+let monthsByCur = new Map<Currency, MonthTotal[]>();
+const currenciesOf = (list: readonly CalItem[]) => [...new Set(list.map(i => i.currency))].sort((a, b) => (a === 'RON' ? -1 : b === 'RON' ? 1 : a.localeCompare(b)));
 const useNet = () => $<HTMLSelectElement>('#amounts').value === 'net';
 const pick = (s: Sums) => (useNet() ? s.net : s.gross);
 const cal = (d: InvestData): IncomeCalendar => (d.calendar ??= {});
@@ -112,6 +118,7 @@ function recompute() {
   items = buildCalendar({ data, rules: ctx.rules, today: ctx.today, from: win.from, to: win.to });
   const shown = windowFor(ctx.today, past, ahead);
   months = monthTotals(items, monthRange(shown.from, shown.to), converterFor(ctx.fx, display(), ctx.today));
+  monthsByCur = new Map(currenciesOf(items).map(c => [c, monthTotals(items.filter(i => i.currency === c), monthRange(shown.from, shown.to), converterFor(ctx!.fx, c, ctx!.today))]));
 }
 
 function shownItems() {
@@ -129,6 +136,13 @@ function renderSummary() {
   const today = ctx.today;
   const in12 = addMonths(today, 12), ago12 = addMonths(today, -12);
   const sum = (list: CalItem[]) => {
+    if (perCurrency()) {
+      const parts = currenciesOf(list).map(c => {
+        const t = list.filter(i => i.currency === c).reduce((s, i) => s + (useNet() ? (i.net ?? i.gross) : i.gross), 0);
+        return money0(t, c);
+      });
+      return parts.length ? parts.join(' + ') : money0(0, 'RON');
+    }
     let total = 0, missing = 0;
     for (const i of list) {
       const amount = useNet() ? (i.net ?? i.gross) : i.gross;
@@ -145,7 +159,9 @@ function renderSummary() {
   const mats = items.filter(i => i.kind === 'maturity' && i.date >= today && i.date <= in12);
   let principal = 0;
   for (const m of mats) principal += conv(m.gross, m.currency, m.date) ?? 0;
-  set('principal', mats.length ? `${money0(principal, cur)} (${mats.length})` : '—');
+  set('principal', mats.length
+    ? perCurrency() ? `${currenciesOf(mats).map(c => money0(mats.filter(m => m.currency === c).reduce((s, m) => s + m.gross, 0), c)).join(' + ')} (${mats.length})` : `${money0(principal, cur)} (${mats.length})`
+    : '—');
 
   // Warnings
   const warn: string[] = [];
@@ -177,6 +193,21 @@ function renderChart() {
   chart = mountChart($('#calChart'), t => {
     const cur = display();
     const kind = useNet() ? 'net' : 'brut';
+    if (perCurrency()) {
+      // One pair of bars per currency, each on the same axis but labelled with its currency
+      const series = [...monthsByCur].flatMap(([c, ms], k) => [
+        { name: `Așteptat ${c}`, type: 'bar', stack: `e${c}`, data: ms.map(m => Math.round(pick(m.expected))), itemStyle: { color: t.series[(k * 2) % t.series.length], borderRadius: [3, 3, 0, 0] } },
+        { name: `Încasat ${c}`, type: 'bar', stack: `r${c}`, data: ms.map(m => Math.round(pick(m.received))), itemStyle: { color: t.series[(k * 2 + 1) % t.series.length], borderRadius: [3, 3, 0, 0] } },
+      ]);
+      return {
+        tooltip: { trigger: 'axis', formatter: (ps: { seriesName: string; value: number; axisValueLabel: string }[]) =>
+          [ps[0]?.axisValueLabel ?? '', ...ps.filter(p => p.value).map(p => `${p.seriesName}: ${money(p.value, p.seriesName.split(' ').pop())}`)].join('<br>') },
+        legend: { top: 0, textStyle: { color: t.muted } },
+        xAxis: { type: 'category', data: months.map(m => fmtMonth(m.month)), ...axisStyle(t), splitLine: { show: false } },
+        yAxis: { type: 'value', ...axisStyle(t), axisLabel: { color: t.muted, formatter: (v: number) => NF0.format(v) } },
+        series,
+      };
+    }
     return {
       tooltip: { trigger: 'axis', valueFormatter: (v: unknown) => money(Number(v), cur) },
       legend: { top: 0, textStyle: { color: t.muted }, selected: { 'Scadențe (principal)': false } },
@@ -192,6 +223,7 @@ function renderChart() {
 }
 
 function renderMonths() {
+  if (perCurrency()) { renderMonthsPerCurrency(); return; }
   const cur = display();
   const rows: HTMLElement[] = [];
   const years = yearTotals(months);
@@ -205,6 +237,24 @@ function renderMonths() {
   }
   const el = $('#monthTable');
   table(el, ['Luna', [`Așteptat brut (${cur})`, 'num'], ['Impozit est.', 'num'], ['Așteptat net', 'num'], ['Încasat brut', 'num'], ['Impozit', 'num'], ['Încasat net', 'num'], ['Scadențe', 'num']],
+    rows, 'Nicio sumă în fereastra aleasă.');
+}
+
+/** Month table with one block per currency (no conversion). */
+function renderMonthsPerCurrency() {
+  const rows: HTMLElement[] = [];
+  const cells = (s: Sums, c: string) => [num(money(s.gross, c)), num(money(s.tax, c)), num(money(s.net, c))];
+  for (const [c, ms] of monthsByCur) {
+    rows.push(h('tr', { class: 'cal-month-row' }, h('th', { colspan: '8', scope: 'colgroup' }, `În ${c}`)));
+    for (const y of yearTotals(ms)) {
+      for (const m of ms.filter(x => x.month.startsWith(`${y.year}-`))) {
+        if (!m.expected.count && !m.received.count && !m.principal) continue;
+        rows.push(h('tr', {}, td(fmtMonth(m.month)), ...cells(m.expected, c), ...cells(m.received, c), num(m.principal ? money(m.principal, c) : '')));
+      }
+      rows.push(h('tr', { class: 'cal-year' }, td(`Total ${y.year} (${c})`), ...cells(y.expected, c), ...cells(y.received, c), num(y.principal ? money(y.principal, c) : '')));
+    }
+  }
+  table($('#monthTable'), ['Luna', ['Așteptat brut', 'num'], ['Impozit est.', 'num'], ['Așteptat net', 'num'], ['Încasat brut', 'num'], ['Impozit', 'num'], ['Încasat net', 'num'], ['Scadențe', 'num']],
     rows, 'Nicio sumă în fereastra aleasă.');
 }
 

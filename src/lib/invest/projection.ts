@@ -140,7 +140,7 @@ export function inputsFromSettings(
       spending: s.retirementSpending as number,
       swr: s.swr ?? DEFAULTS.swr,
       inflation: s.inflation ?? DEFAULTS.inflation,
-      realReturn: stats.ret,
+      realReturn: p.returnOverride ?? stats.ret,
       volatility: stats.vol,
       planToAge: Math.max(p.planToAge ?? DEFAULTS.planToAge, age + (s.yearsToInvest as number) + 1),
     },

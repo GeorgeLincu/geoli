@@ -23,9 +23,12 @@ const TABS = [
   <section class="inv-card" aria-labelledby="sumTitle">
     <div class="pf-row">
       <h2 id="sumTitle" class="inv-h2">Rezumat</h2>
-      <label class="pf-inline">Evaluare la
-        <input type="date" id="asOf" class="pf-input" />
-      </label>
+      <span class="pf-btns">
+        <label class="pf-inline">Evaluare la
+          <input type="date" id="asOf" class="pf-input" autocomplete="off" />
+        </label>
+        <button type="button" class="inv-btn" id="asOfToday" hidden>Înapoi la azi</button>
+      </span>
     </div>
     <dl class="inv-stats">
       <div><dt>Valoare (EUR)</dt><dd data-sum="eur">—</dd></div>
@@ -49,6 +52,9 @@ const TABS = [
   <section class="inv-card pf-panel" role="tabpanel" id="panel-pozitii" aria-labelledby="tab-pozitii">
     <h2 class="inv-h2">Poziții</h2>
     <p class="inv-muted">Preț: <b>piață</b> = ultimul preț (automat sau corectat de tine în „Cursuri & prețuri”), <b>nominal</b> = valoarea nominală a titlului de stat, <b>cost</b> = fără preț, se folosește costul mediu.</p>
+    <h3 class="pf-h3">Evoluția portofoliului</h3>
+    <p class="inv-muted">Valoarea la sfârșitul fiecărei luni (fără Pilon 2/3) față de banii puși net. Pentru toată averea (cash, imobile, datorii) vezi <a href="/vault/invest/avere/">Avere netă</a>.</p>
+    <div class="inv-chart" id="historyChart" role="img" aria-label="Valoarea portofoliului în timp față de banii investiți"></div>
     <div class="pf-scroll"><table class="pf-table" id="positionsTable"></table></div>
     <h3 class="pf-h3">Cash pe conturi</h3>
     <p class="inv-muted">Apar doar conturile în care ai înregistrat depuneri sau retrageri; doar cash-ul lor intră în valoarea totală.</p>
@@ -89,10 +95,10 @@ const TABS = [
 
     <div class="pf-row">
       <label class="pf-inline">Cont
-        <select id="txFilter" class="pf-input" data-accounts data-optional data-all="Toate"></select>
+        <select id="txFilter" class="pf-input" data-accounts data-optional data-all="Toate" autocomplete="off"></select>
       </label>
       <label class="pf-inline">Instrument
-        <select id="txInstFilter" class="pf-input" data-instruments data-optional data-all="Toate"></select>
+        <select id="txInstFilter" class="pf-input" data-instruments data-optional data-all="Toate" autocomplete="off"></select>
       </label>
       <button type="button" class="inv-btn" id="txSelectAll">Selectează toate afișate</button>
       <span class="pf-btns">
@@ -177,8 +183,9 @@ const TABS = [
     <p class="inv-muted">Scadența, cuponul și valoarea nominală fac să apară cupoanele, scadențele și cashflow-ul. „Completează din ticker” citește luna scadenței și moneda din simbol (ex. <b>R3202AE</b> = februarie 2032, EUR; fără „E” la final = RON). Ziua exactă, cuponul și valoarea nominală le iei din prospect sau din Tradeville.</p>
     <div class="pf-row">
       <button type="button" class="inv-btn" id="bondFillBtn">Completează din ticker</button>
-      <label class="pf-check"><input type="checkbox" id="bondShowAll" /> Arată și titlurile pe care nu le mai deții</label>
+      <label class="pf-check"><input type="checkbox" id="bondShowAll" autocomplete="off" /> Arată și titlurile pe care nu le mai deții</label>
     </div>
+    <ul class="pf-warnings" id="bondClassWarn" hidden></ul>
     <div class="pf-scroll"><table class="pf-table" id="bondDataTable"></table></div>
     <div class="pf-actions"><button type="button" class="inv-btn inv-btn--primary" id="bondSaveBtn">Salvează datele titlurilor</button></div>
 
@@ -188,6 +195,11 @@ const TABS = [
     <div class="pf-scroll"><table class="pf-table" id="bondFlowTable"></table></div>
     <h3 class="pf-h3">Următoarele 12 luni</h3>
     <div class="pf-scroll"><table class="pf-table" id="bondNextTable"></table></div>
+
+    <h3 class="pf-h3">Cupoane deja încasate</h3>
+    <p class="inv-muted">Calculate din datele titlurilor: fiecare dată de cupon de la prima cumpărare până azi, pentru unitățile deținute atunci. „Înregistrat” = există o tranzacție de tip Dobândă la acel titlu în ±31 de zile. Cele lipsă le poți adăuga cu un click; apar apoi la venituri, în Calendar și în Taxe (neimpozabile).</p>
+    <div class="pf-row"><button type="button" class="inv-btn inv-btn--primary" id="couponRecordBtn" hidden>Înregistrează cupoanele lipsă</button></div>
+    <div class="pf-scroll"><table class="pf-table" id="pastCouponTable"></table></div>
   </section>
 
   <!-- ─── Pensions ─── -->
@@ -288,8 +300,11 @@ const TABS = [
   <section class="inv-card pf-panel" role="tabpanel" id="panel-castiguri" aria-labelledby="tab-castiguri" hidden>
     <div class="pf-row">
       <h2 class="inv-h2">Câștiguri realizate și venituri</h2>
-      <label class="pf-inline">Anul<select id="yearSel" class="pf-input"></select></label>
+      <label class="pf-inline">Anul<select id="yearSel" class="pf-input" autocomplete="off"></select></label>
     </div>
+    <h3 class="pf-h3">Pe ani</h3>
+    <p class="inv-muted"><b>Realizat</b> = câștigul din vânzări. <b>Nerealizat</b> = cât au crescut (sau scăzut) pozițiile pe care încă le ai, la prețul de la sfârșitul anului (azi, pentru anul curent); „în an” = cât s-a schimbat în acel an. Dobânzile la titlurile de stat sunt neimpozabile.</p>
+    <div class="pf-scroll"><table class="pf-table" id="gainsYearsTable"></table></div>
     <p class="inv-muted">Cost mediu ponderat pe cont și instrument, cu comisioane incluse. În lei: costul la cursul din ziua fiecărei cumpărări, încasarea la cursul din ziua vânzării. Sumele sunt informative; calculul fiscal vine în faza „Taxe”.</p>
     <dl class="inv-stats" id="yearStats"></dl>
     <h3 class="pf-h3">Vânzări</h3>

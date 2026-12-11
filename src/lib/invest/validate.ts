@@ -58,7 +58,7 @@ const byClass = (item: Check): Check => (v, p, e) => {
 const projection = record({
   planToAge: [num, false],
   assumptions: [byClass(record({ ret: [num, true], vol: [num, true] })), false],
-  weights: [byClass(num), false], correlation: [num, false],
+  weights: [byClass(num), false], correlation: [num, false], returnOverride: [range(-0.5, 0.5), false],
   mcMode: [oneOf(['normal', 'bootstrap']), false], mcRuns: [num, false], mcSeed: [num, false],
   history: [list(record({ year: [num, true], returns: [byClass(num), true] }), 300), false],
   historySource: [str(500), false],
