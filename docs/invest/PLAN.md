@@ -247,6 +247,26 @@ New data (additive, validated): `settings.benchmarkInstrumentId`, `Instrument.te
 - Tested locally on 2026-11-28 with invented data (owner; non-owner → 404 on the new pages, manifest and API; 375 px; dark; no console/CSP errors;
   test e-mail written as .eml). Not tested: the monthly cron run on Cloudflare and real e-mail delivery; installing on a real phone.
 
+## Stare sistem (wave 1, item 1)
+Did the daily cron (BNR rates, Yahoo prices, long history, e-mail alerts, monthly summary) run on Cloudflare, and did it work?
+- **API** `GET /vault/api/invest/health` (`worker/health.ts`, routed from `invest.ts`, owner only, others 404). Read-only: reads
+  `market-status.json`, `alerts.json` + `alerts-state.json`, `monthly.json` + `monthly-state.json`, `history/index.json`, `data.json` and this/last
+  year's price files (latest price date per instrument). Writes nothing, calls nothing outside Cloudflare.
+- **Logic** `src/lib/invest/health.ts` `buildHealth` (tested in `health.test.ts`, invented data): last cron run and missed weekdays
+  (today counts after 22:00 UTC), BNR ok/error + latest date, per instrument `ok / stale / error / invalid / pending / manual / face`
+  (government bond at face value), long-history index, last 10 e-mails (alerts + monthly, tests labelled; kinds only, never subjects or amounts),
+  alerts on/off, monthly last sent / overdue. Overall level `ok / warn / error` with Romanian messages and „Ce faci” per problem.
+  Error: cron silent ≥ 3 weekdays, last e-mail failed, e-mails on but `send_email`/`INVEST_EMAILS` missing. Warning: 1–2 missed weekdays,
+  never ran yet, BNR failed or > 5 days old, price error / invalid source / > 5 days old, failed long history, monthly summary not sent by the 5th.
+  Price and history problems count only for instruments still held (sold ones stay in the table, marked „nedeținut”).
+- `MarketStatus.lastCronRun` (new, optional): kept across manual runs, so „Actualizează acum” can't hide a dead cron. Old files fall back to
+  `lastRun` when `lastTrigger` was `cron`.
+- **UI**: „Stare sistem” card at the top of Date și copii (`#stare`, `src/scripts/invest/health.ts`, `src/styles/invest-health.css`): badge,
+  summary, problems with what to do + link, overview table, prices per instrument, last e-mails, long history (collapsed), „Verifică din nou”.
+  Panou → „De verificat” gets one „Sistem” line linking to it when the level is warn/error.
+- Tested locally on 2026-12-21 with invented status files (owner 200; another admin → 404 on page and API; 375 px; dark; no console errors).
+  Not tested: the real cron and e-mail on Cloudflare — this card is the first place to see them.
+
 ## Imobiliare
 Page `/vault/invest/imobiliare/` (nav Planuri): `src/pages/vault/invest/imobiliare.astro`, `src/scripts/invest/realestate.ts` (state, editor,
 legal rules, net-worth link) and `realestate-view.ts` (results, charts, table, comparison), CSS `src/styles/invest-realestate.css`.

@@ -2,10 +2,52 @@
 import Invest from '../../../layouts/Invest.astro';
 import '../../../styles/invest-portfolio.css';
 import '../../../styles/invest-backup.css';
+import '../../../styles/invest-health.css';
 ---
 <Invest title="Date și copii" active="date">
   <h1 class="inv-h1">Date și copii de siguranță</h1>
   <p class="inv-lead">Un singur fișier cu toate datele secțiunii Investiții, ca să le ai și în afara site-ului. Fiecare salvare face deja o copie automată; de aici le poți vedea și restaura. O restaurare salvează întâi, automat, un punct de restaurare cu ce înlocuiește.</p>
+
+  <section class="inv-card hs-card" aria-labelledby="hsTitle" id="stare">
+    <div class="hs-head">
+      <h2 id="hsTitle" class="inv-h2">Stare sistem</h2>
+      <span class="hs-badge hs-badge--na" id="hsBadge">se verifică…</span>
+    </div>
+    <p id="hsSummary" class="hs-summary">Se verifică actualizarea automată, prețurile și e-mailurile…</p>
+    <p class="plan-hint">Actualizarea automată rulează singură în zilele lucrătoare, seara (cursuri BNR, prețuri, istoric, alerte, rezumat lunar). Aici vezi dacă a rulat și ce a ieșit. Pagina doar citește; nu schimbă nimic.</p>
+    <ul class="hs-problems" id="hsProblems" hidden></ul>
+    <div class="pf-scroll">
+      <table class="pf-table hs-table" id="hsChecks" hidden>
+        <caption class="plan-sr">Verificări</caption>
+        <thead><tr><th scope="col">Ce</th><th scope="col">Stare</th><th scope="col">Detalii</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <h3 class="hs-h3" id="hsPricesTitle" hidden>Prețuri pe instrument</h3>
+    <div class="pf-scroll">
+      <table class="pf-table hs-table" id="hsPrices" hidden aria-labelledby="hsPricesTitle">
+        <thead><tr><th scope="col">Instrument</th><th scope="col">Stare</th><th scope="col">Ultimul preț</th><th scope="col">Notă</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <h3 class="hs-h3" id="hsMailsTitle" hidden>Ultimele e-mailuri</h3>
+    <div class="pf-scroll">
+      <table class="pf-table hs-table" id="hsMails" hidden aria-labelledby="hsMailsTitle">
+        <thead><tr><th scope="col">Când</th><th scope="col">Ce</th><th scope="col">Rezultat</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <details class="hs-more" id="hsHistoryBox" hidden>
+      <summary>Istoric lung de prețuri</summary>
+      <div class="pf-scroll">
+        <table class="pf-table hs-table" id="hsHistory">
+          <thead><tr><th scope="col">Instrument</th><th scope="col">Stare</th><th scope="col">Perioadă</th><th scope="col">Descărcat</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+    <p><button class="inv-btn" type="button" id="hsReload">Verifică din nou</button></p>
+  </section>
 
   <section class="inv-card" aria-labelledby="bkExportTitle">
     <h2 id="bkExportTitle" class="inv-h2">1. Exportă</h2>
@@ -59,4 +101,5 @@ import '../../../styles/invest-backup.css';
 
 <script>
   import '../../../scripts/invest/backup';
+  import '../../../scripts/invest/health';
 </script>
