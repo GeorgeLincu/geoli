@@ -24,6 +24,7 @@ import { twr } from '../../lib/invest/returns';
 import { belowHigh, deepestLevel, type HistoryIndex, type IpsLevels } from '../../lib/invest/drawdown';
 import { levelsForInstrument, type AlertSettings } from '../../lib/invest/alerts';
 import type { PricesYear } from '../../lib/invest/market';
+import type { HealthReport } from '../../lib/invest/health';
 import { eur, ron, pct, NF1, NF0, axisMoney, el, byId, trendClass, fmtDate, chip } from './report-ui';
 import { todayIso } from './dom';
 
@@ -113,6 +114,18 @@ async function drawdownAlerts(summary: MarketSummary, priceDocs: PricesYear[], h
     });
   }
   return out;
+}
+
+/** One line when the daily cron, prices or e-mails need a look (details on Date și copii → Stare sistem). */
+async function healthAlert(): Promise<DbAlert[]> {
+  const res = await fetch('/vault/api/invest/health', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+  if (!res.ok) return [];
+  const r = (await res.json()) as Pick<HealthReport, 'level' | 'summary'>;
+  if (r.level === 'ok') return [];
+  return [{
+    level: 'warn', source: 'Sistem',
+    title: r.summary, detail: 'Ce s-a întâmplat și ce faci: Date și copii → Stare sistem.', href: '/vault/invest/date/#stare',
+  }];
 }
 
 function staleAlerts(summary: MarketSummary, held: Set<string>): DbAlert[] {
@@ -250,13 +263,15 @@ async function main() {
 
   // Alerts: IPS + drawdown levels + stale prices
   const notes: string[] = [];
-  const [ipsRes, dd] = await Promise.all([
+  const [ipsRes, dd, sys] = await Promise.all([
     collectIpsAlerts().catch(e => ({ alerts: [], summary: `Regulile IPS nu au putut fi verificate: ${(e as Error).message}` })),
     summary ? drawdownAlerts(summary, market.prices, held, today).catch(() => []) : Promise.resolve([]),
+    healthAlert().catch(() => []),
   ]);
   notes.push(ipsRes.summary);
   const alerts: DbAlert[] = [
     ...ipsRes.alerts.map(a => ({ level: a.level, title: a.title, detail: a.detail, href: a.href, source: 'IPS' })),
+    ...sys,
     ...dd,
     ...(summary ? staleAlerts(summary, held) : []),
   ];
