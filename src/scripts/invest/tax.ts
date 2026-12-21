@@ -1,5 +1,5 @@
-// /vault/invest/taxe/ — Romanian tax per income year, printable Declarația Unică sheet, planned-sale estimate,
-// and the per-year tax parameter editor (invest/tax-rules.json).
+// /vault/invest/taxe/ — Romanian tax per income year, the current year so far ("Anul acesta", tax-year.ts),
+// printable Declarația Unică sheet, planned-sale estimate, and the per-year tax parameter editor (invest/tax-rules.json).
 import { loadDoc, saveDoc, loadMarket, type Loaded } from './api';
 import { mountChart, axisStyle } from './charts';
 import { toast } from './common';
@@ -8,8 +8,11 @@ import { validateDoc } from '../../lib/invest/validate';
 import { emptyData, emptyTaxRules, type InvestData, type TaxRules, type TaxRuleSet, type TaxParam, type AccountType, type Currency } from '../../lib/invest/types';
 import { computeLedger, type Ledger } from '../../lib/invest/ledger';
 import { manualFx, chainFx, type FxSource } from '../../lib/invest/fx';
-import { bnrFx, marketYears } from '../../lib/invest/market-sources';
-import type { FxYear } from '../../lib/invest/market';
+import { bnrFx, marketYears, storePrices } from '../../lib/invest/market-sources';
+import type { FxYear, PricesYear } from '../../lib/invest/market';
+import { manualPrices, chainPrices, type PriceSource } from '../../lib/invest/prices';
+import { yearPlan, type YearPlan } from '../../lib/invest/tax-plan';
+import { renderPlan } from './tax-year';
 import {
   TAX_PARAMS, PARAM_BY_KEY, PARAM_GROUP_LABEL, FX_AVG, rulesFor, pv, flag, duDeadline, copyRuleSet, unconfirmedParams,
   missingParams, annualAverages, ledgerFx, buildTaxYear, computeTaxYears, estimateSales, cassFor,
@@ -55,6 +58,11 @@ let rulesLoaded: Loaded<'tax-rules'> | null = null;
 let rules: TaxRules = emptyTaxRules();
 let fxDocs: FxYear[] = [];
 let fx: FxSource = manualFx([]);
+let priceDocs: PricesYear[] = [];
+let prices: PriceSource = manualPrices([]);
+/** Current year so far ("Anul acesta") */
+let plan: YearPlan | null = null;
+const CURRENT_YEAR = Number(todayIso().slice(0, 4));
 let results = new Map<number, TaxYearResult>();
 let year = new Date().getFullYear() - 1;
 let rulesYear = year;
@@ -76,6 +84,7 @@ function candidateYears(): number[] {
 
 function recompute() {
   fx = chainFx(bnrFx(fxDocs), manualFx(data.fxRates ?? []));
+  prices = chainPrices(manualPrices(data.prices ?? []), storePrices(priceDocs, data.instruments, fx));
   // The ledger depends on whether the previous day's rate is used; compute at most both variants
   const ledgers = new Map<boolean, Ledger>();
   const ledgerFor = (set: TaxRuleSet) => {
@@ -88,6 +97,7 @@ function recompute() {
   const last = Math.max(year, ...txYears);
   const span: number[] = [];
   for (let y = first; y <= last; y++) span.push(y);
+  plan = yearPlan({ data, rules, fxDocs, fx, prices, today: todayIso() });
   results = computeTaxYears(span, y => {
     const r = rulesFor(rules, y);
     if (!r) return null;
@@ -561,7 +571,26 @@ function renderAll() {
   renderSales();
   renderIncome();
   renderSheet();
+  renderPlan({ plan, year: CURRENT_YEAR, accName, instName, alertRon: rules.planning?.cassAlertRon });
   cassChart?.update();
+}
+
+/** Saves the dashboard-card distance (tax-rules.json → planning.cassAlertRon) without touching the year rule sets. */
+async function savePlanning(e: Event) {
+  e.preventDefault();
+  const input = (e.target as HTMLFormElement).elements.namedItem('cassAlertRon') as HTMLInputElement;
+  const v = parseNum(input.value);
+  input.removeAttribute('aria-invalid');
+  if (v === undefined || Number.isNaN(v) || v < 0) { input.setAttribute('aria-invalid', 'true'); toast('Introdu o sumă în lei (0 sau mai mare).', 'err'); return; }
+  if (!rulesLoaded) { toast('Parametrii nu s-au încărcat încă.', 'err'); return; }
+  const next: TaxRules = { ...structuredClone(rules), planning: { ...rules.planning, cassAlertRon: Math.round(v) } };
+  const problems = validateDoc('tax-rules', next);
+  if (problems.length) { toast(`Date invalide: ${problems.slice(0, 2).join('; ')}`, 'err'); return; }
+  try {
+    rulesLoaded = await saveDoc('tax-rules', rulesLoaded, next);
+    rules = next;
+    $('#planSaved').textContent = `Salvat ${new Date().toLocaleTimeString('ro-RO')}`;
+  } catch (err) { toast((err as Error).message, 'err'); }
 }
 
 async function init() {
@@ -569,6 +598,7 @@ async function init() {
   wireRules();
   $('#year').addEventListener('change', e => { year = Number((e.target as HTMLSelectElement).value); renderAll(); });
   $('#estForm').addEventListener('submit', runEstimate);
+  $('#planForm').addEventListener('submit', savePlanning);
   $('#printBtn').addEventListener('click', () => { document.body.classList.add('tx-printing'); window.print(); });
   window.addEventListener('afterprint', () => document.body.classList.remove('tx-printing'));
 
@@ -580,9 +610,10 @@ async function init() {
     rules = r.doc;
     const m = await loadMarket(marketYears(data.transactions.map(t => t.date), todayIso())).catch(e => {
       toast(`Cursurile BNR nu s-au încărcat: ${(e as Error).message}`, 'err');
-      return { fx: [] as FxYear[], prices: [] };
+      return { fx: [] as FxYear[], prices: [] as PricesYear[] };
     });
     fxDocs = m.fx;
+    priceDocs = m.prices;
     // Default year: the last full year (the one to declare now)
     const ys = candidateYears();
     if (!ys.includes(year)) year = ys[0];

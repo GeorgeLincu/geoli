@@ -39,6 +39,19 @@ import { SHOCK_KEYS, SHOCK_LABEL } from '../../../lib/invest/stress';
     <ul class="db-alerts" id="dbAlerts"></ul>
   </section>
 
+  <section class="inv-card db-taxplan" aria-labelledby="tpTitle" id="taxPlanCard" hidden>
+    <h2 id="tpTitle" class="inv-h2">Taxe: anul acesta</h2>
+    <p class="inv-muted" id="tpWhy"></p>
+    <dl class="inv-stats">
+      <div><dt>Declarația Unică estimată</dt><dd data-tp="payable">—</dd></div>
+      <div><dt>CASS acum</dt><dd data-tp="cass">—</dd></div>
+      <div><dt>Până la următorul prag CASS</dt><dd data-tp="toNext">—</dd></div>
+      <div><dt>Pierderi nerealizate (broker străin)</dt><dd data-tp="unrealized">—</dd></div>
+    </dl>
+    <p class="inv-muted" id="tpNote"></p>
+    <p><a href="/vault/invest/taxe/#anul">Deschide Taxe → Anul acesta →</a></p>
+  </section>
+
   <section class="inv-card" aria-labelledby="stTitle" id="stressCard">
     <h2 id="stTitle" class="inv-h2">Test de stres</h2>
     <p class="inv-muted">Ce s-ar vedea mâine dacă prețurile ar scădea brusc azi. Doar aritmetică pe valorile de azi, nu o prognoză. Numerarul, titlurile de stat și datoriile rămân la valoarea nominală.</p>
@@ -152,4 +165,5 @@ import { SHOCK_KEYS, SHOCK_LABEL } from '../../../lib/invest/stress';
   import '../../../scripts/invest/market';
   import '../../../scripts/invest/calendar-card';
   import '../../../scripts/invest/buyplan-card';
+  import '../../../scripts/invest/taxplan-card';
 </script>

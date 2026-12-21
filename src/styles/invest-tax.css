@@ -14,6 +14,13 @@
 
 .pf-table tr.tx-strong td { font-weight: 600; }
 
+/* "Anul acesta": figures that depend on unconfirmed parameters */
+.tx-unconf { margin: 0 0 0.5rem; font-size: 0.88rem; }
+.tx-unconf summary { cursor: pointer; color: var(--text-muted); }
+.tx-unconf ul { margin: 0.35rem 0 0; padding-left: 1.2rem; color: var(--text-muted); }
+.tx-unconf[hidden] { display: none; }
+.pf-table tr.tx-reached td:first-child { font-weight: 600; }
+
 /* Rules editor */
 .tx-group { border: 1px solid var(--border); border-radius: 12px; padding: 0.75rem 1rem 1rem; margin: 0 0 1rem; display: grid; gap: 0.9rem; min-width: 0; }
 .tx-group legend { font-weight: 600; padding: 0 0.35rem; }
