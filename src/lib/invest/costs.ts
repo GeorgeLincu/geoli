@@ -70,3 +70,34 @@ export function costDrag(inp: DragInput) {
   const lost = gross[inp.years] - withCosts[inp.years];
   return { gross, withCosts, lost, lostShare: gross[inp.years] > 0 ? lost / gross[inp.years] : 0, netReturn: net };
 }
+
+// ─── Compare two funds (Costuri page) ───
+
+export interface FundCosts {
+  /** Yearly fund cost (TER) as a decimal */
+  ter: number;
+  /** Yearly platform / custody fee as a decimal of the value */
+  custody?: number;
+  /** Fee on each purchase as a decimal of the amount */
+  buyFeePct?: number;
+  /** Fixed fee per purchase, EUR (one purchase a month) */
+  buyFeeFixed?: number;
+}
+
+export interface FundCompareInput { start: number; monthly: number; years: number; realReturn: number; a: FundCosts; b: FundCosts }
+
+function fundSeries(inp: FundCompareInput, c: FundCosts) {
+  const net = (1 + inp.realReturn) * (1 - Math.max(0, c.ter) - Math.max(0, c.custody ?? 0)) - 1;
+  const invested = (amount: number) => Math.max(0, amount * (1 - (c.buyFeePct ?? 0)) - (amount > 0 ? c.buyFeeFixed ?? 0 : 0));
+  const values = [invested(inp.start)];
+  for (let y = 1; y <= inp.years; y++) values.push(grow(values[y - 1], net, inp.monthly > 0 ? invested(inp.monthly) * 12 : 0));
+  return values;
+}
+
+/** Value over the years of the same money in fund A and fund B, after their costs. */
+export function compareFunds(inp: FundCompareInput) {
+  const a = fundSeries(inp, inp.a), b = fundSeries(inp, inp.b);
+  const noCost = fundSeries(inp, { ter: 0 });
+  const end = inp.years;
+  return { a, b, noCost, finalA: a[end], finalB: b[end], diff: a[end] - b[end], costA: noCost[end] - a[end], costB: noCost[end] - b[end] };
+}

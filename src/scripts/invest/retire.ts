@@ -3,6 +3,7 @@
 // edited on the plan page. This page edits only settings.retirement and saves it with "Salvează".
 // The simulation runs in the shared Monte Carlo Web Worker (mc.worker.ts → runRetirement).
 import { loadDoc, loadMarket, saveDoc, type Loaded } from './api';
+import { initPillarCalc } from './pillar-calc';
 import { mountChart, axisStyle, type ChartTheme } from './charts';
 import { toast, fmtEur, fmtDateTime } from './common';
 import type { AssetClass, RetirementIncome, RetirementSettings, Settings, TaxRules, IpsDoc, TaxRuleSet } from '../../lib/invest/types';
@@ -574,6 +575,18 @@ async function init() {
   charts.gp = mountChart($('gpChart'), gpOption);
   renderResults();
   scheduleSim();
+  initPillarCalc({
+    data: loaded.doc,
+    ages: () => (inputs ? { age: inputs.age, retirementAge: inputs.age + inputs.yearsToInvest } : null),
+    eurRon: bnrEur?.rate ?? ret.eurRon ?? null,
+    onUse: (kind, amount, startAge, endAge) => {
+      (ret.incomes ??= []).push({ id: newId(), kind, label: kind === 'pillar2' ? 'Pilon II (proiecție)' : 'Pilon III (proiecție)', amount, startAge, endAge });
+      changed();
+      renderIncomes();
+      toast('Venitul a fost adăugat în „Alte venituri”. Apasă „Salvează” ca să rămână.');
+      $('incTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+  });
 }
 
 init();

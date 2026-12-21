@@ -149,6 +149,17 @@ const TABS = [
     </form>
     <div class="pf-scroll"><table class="pf-table" id="rebTable"></table></div>
 
+    <h3 class="pf-h3">Rebalansare completă (cumperi și vinzi)</h3>
+    <p class="inv-muted">Ce ar trebui vândut din rândurile peste țintă și cumpărat în cele sub țintă ca să ajungi exact la alocarea ta, eventual cu bani noi. Vânzările se fac proporțional din pozițiile rândului (cash și Pilon 2/3 nu se vând). Impozitul și CASS-ul sunt estimate cu regulile din Taxe, peste ce ai realizat deja anul acesta. Calcul informativ, nu recomandare.</p>
+    <form class="pf-form" id="fullRebForm" novalidate>
+      <label>Bani noi (EUR, opțional)<input name="amount" inputmode="decimal" class="pf-input" placeholder="0" autocomplete="off" /></label>
+      <div class="pf-actions"><button type="submit" class="inv-btn inv-btn--primary">Calculează</button></div>
+    </form>
+    <dl class="inv-stats" id="fullRebStats" hidden></dl>
+    <ul class="pf-warnings" id="fullRebWarn" hidden></ul>
+    <div class="pf-scroll"><table class="pf-table" id="fullRebRows"></table></div>
+    <div class="pf-scroll"><table class="pf-table" id="fullRebTrades"></table></div>
+
     <h3 class="pf-h3">Ținta ta de alocare</h3>
     <p class="inv-muted">Un rând poate fi o clasă de active, o clasă + regiune sau un instrument anume. Fiecare poziție se potrivește cu rândul cel mai specific. Ponderile trebuie să însumeze 100%. Ce nu se potrivește cu niciun rând (ex. cash, dacă nu ai rând pentru cash) apare separat și nu intră în ponderi. Banda e toleranța în puncte procentuale (implicit ±5).</p>
     <form class="pf-form" id="targetForm" novalidate>

@@ -18,6 +18,11 @@ import { latestFx, type FxYear, type PricesYear } from '../../lib/invest/market'
 import { valuePortfolio, allocationTree, computeDrift, rebalanceWithContribution, bondLadder, type Valuation, type Holding } from '../../lib/invest/portfolio';
 import { parseRoBondTicker, isGovBond, bondCashflows, flowsByYear, setTransactionsCurrency, pastCoupons } from '../../lib/invest/gov-bonds';
 import { gainsByYear } from '../../lib/invest/gains';
+import { fullRebalance } from '../../lib/invest/rebalance';
+import { withdrawalTax } from '../../lib/invest/whatif';
+import { rulesFor, unconfirmedParams } from '../../lib/invest/tax-ro';
+import { taxResults } from '../../lib/invest/report';
+import type { TaxRules } from '../../lib/invest/types';
 import { buildHistory } from '../../lib/invest/report';
 import { transactionsCsv } from '../../lib/invest/csv';
 import { ACCOUNT_TYPE_LABEL, ASSET_CLASS_LABEL, REGION_LABEL, TX_TYPE_LABEL } from '../../lib/invest/labels';
@@ -714,6 +719,58 @@ function renderRebalance() {
   table(el, ['Rând țintă', ['Cumpără', 'num'], 'Cantitate', ['Acum', 'num'], ['După', 'num'], ['Țintă', 'num']], rows, '');
 }
 
+let taxRulesDoc: TaxRules | null | undefined;
+
+/** Buy-and-sell rebalancing to the target, with the Romanian tax of the sales. Nothing is saved. */
+async function renderFullRebalance(ev?: SubmitEvent) {
+  ev?.preventDefault();
+  const form = $<HTMLFormElement>('#fullRebForm');
+  const extra = parseNum(new FormData(form).get('amount')) ?? 0;
+  const warn: string[] = [];
+  if (!data.targets.length) { table($('#fullRebRows'), ['Rând țintă'], [], 'Definește întâi ținta de alocare.'); return; }
+  if (Number.isNaN(extra) || extra < 0) { toast('Suma trebuie să fie un număr pozitiv.', 'err'); return; }
+  const plan = fullRebalance(scopeHoldings(), data.targets, extra, fx, asOf);
+  // Tax rules load once, the first time this is used
+  if (taxRulesDoc === undefined) {
+    try { const t = await loadDoc('tax-rules'); taxRulesDoc = t.exists ? t.doc : null; } catch { taxRulesDoc = null; }
+  }
+  const year = Number(todayIso().slice(0, 4));
+  const r = taxRulesDoc ? rulesFor(taxRulesDoc, year) : null;
+  let taxRon: number | null = null, cassRon = 0;
+  if (r && plan.sells.length) {
+    const ty = taxResults(data, taxRulesDoc!, fxDocs, fx, year).get(year);
+    const t = withdrawalTax(r.set, year, plan.sells, data.accounts, ty?.aggregates, ty?.carryIn);
+    taxRon = t.estimate.total; cassRon = t.estimate.cassDelta;
+    if (t.missing) warn.push(`${t.missing} vânzări fără curs RON, lăsate în afara impozitului.`);
+    if (!r.exact) warn.push(`Se folosesc parametrii fiscali din ${r.set.year}.`);
+    if (unconfirmedParams(r.set).length) warn.push('Parametrii fiscali nu sunt toți confirmați (pagina Taxe).');
+    if (plan.sells.some(l => data.accounts.find(a => a.id === l.accountId)?.type === 'ro_broker')) warn.push('La brokerul RO se presupune deținere peste un an (cota mică reținută la sursă).');
+  } else if (plan.sells.length) warn.push('Nu există parametri fiscali: impozitul vânzărilor nu se poate estima (pagina Taxe).');
+  if (plan.unmatchedEur > 0.5) warn.push(`${money0(plan.unmatchedEur, '€')} nu se potrivesc cu niciun rând al țintei și rămân neatinse.`);
+  const gainEur = plan.sells.reduce((s, l) => { const q = fx.rate(l.currency, asOf), e = fx.rate('EUR', asOf); return q && e ? s + (l.gain * q.ron) / e.ron : s; }, 0);
+  const eurRate = fx.rate('EUR', asOf);
+  const stat = (label: string, v: string, cls = '') => h('div', {}, h('dt', {}, label), h('dd', { class: cls }, v));
+  const stats = $('#fullRebStats');
+  stats.hidden = false;
+  stats.replaceChildren(
+    stat('De vândut', money0(plan.soldEur, '€')),
+    stat('De cumpărat', money0(plan.boughtEur, '€')),
+    stat('Câștig realizat din vânzări', money0(gainEur, '€'), signClass(gainEur)),
+    stat('Impozit + CASS estimate', taxRon === null ? (plan.sells.length ? 'necunoscut' : '0') : `${money0(taxRon, 'lei')}${eurRate ? ` (≈ ${money0(taxRon / eurRate.ron, '€')})` : ''}`),
+    stat('din care CASS în plus', money0(cassRon, 'lei')),
+  );
+  const box = $('#fullRebWarn');
+  box.replaceChildren(...warn.map(w => h('li', {}, w)));
+  box.hidden = !warn.length;
+  table($('#fullRebRows'), ['Rând țintă', ['Acum', 'num'], ['Țintă', 'num'], ['De mutat', 'num']],
+    plan.rows.map(x => h('tr', {}, td(x.target.label), num(money0(x.valueEur, '€')), num(money0(x.targetEur, '€')),
+      num(`${x.deltaEur >= 0 ? '+' : '−'}${money0(Math.abs(x.deltaEur), '€')}`, x.deltaEur >= 0 ? 'pf-pos' : 'pf-neg'))), '');
+  table($('#fullRebTrades'), ['Ce', 'Instrument', 'Cont', ['Cantitate', 'num'], ['Sumă', 'num'], ['Câștig', 'num']], [
+    ...plan.sells.map(l => h('tr', {}, td('Vinde'), td(instName(l.instrumentId)), td(accName(l.accountId)), num(qty(l.quantity)), num(money0(l.valueEur, '€')), num(money(l.gain, l.currency), signClass(l.gain)))),
+    ...plan.buys.map(b => h('tr', {}, td('Cumpără'), td(b.instrumentId ? instName(b.instrumentId) : `${b.label} (alege instrumentul)`), td(''), td(''), num(money0(b.amountEur, '€')), td(''))),
+  ], 'Ești deja la țintă.');
+}
+
 // ─── Charts (mounted when their tab is first shown) ───
 
 type Mounted = { update: () => void };
@@ -1201,6 +1258,7 @@ function wire() {
   $('#pensionForm').addEventListener('submit', e => submitPension(e as SubmitEvent));
   $('#targetForm').addEventListener('submit', e => submitTarget(e as SubmitEvent));
   $('#rebForm').addEventListener('submit', e => { e.preventDefault(); renderRebalance(); });
+  $('#fullRebForm').addEventListener('submit', e => { void renderFullRebalance(e as SubmitEvent); });
   for (const id of ['#fxForm', '#priceForm', '#pensionForm']) ($(id).querySelector('input[name="date"]') as HTMLInputElement).value = todayIso();
   for (const f of $$<HTMLFormElement>('form.pf-form')) f.addEventListener('reset', () => { for (const x of $$('[aria-invalid="true"]', f)) x.setAttribute('aria-invalid', 'false'); });
 

@@ -297,3 +297,50 @@ export function sensitivity(inp: PlanInputs): { baseAge: number | null; bars: Se
   bars.sort((a, b) => b.spread - a.spread);
   return { baseAge, bars };
 }
+
+// ─── Quick calculators (Plan page): nothing is saved ───
+
+/** Balance after `years` with the plan's contributions and return (same maths as `project`). */
+export function balanceAfter(inp: Pick<PlanInputs, 'capital' | 'monthlyContribution' | 'contributionGrowth' | 'realReturn'>, years: number): number {
+  let b = inp.capital;
+  for (let y = 1; y <= years; y++) b = grow(b, inp.realReturn, contributionInYear(inp, y));
+  return b;
+}
+
+/**
+ * Monthly contribution (first year, growing like the plan) needed to reach `target` in `years`.
+ * 0 when the capital alone gets there; null when years ≤ 0.
+ */
+export function requiredMonthly(inp: Pick<PlanInputs, 'capital' | 'contributionGrowth' | 'realReturn'>, target: number, years: number): number | null {
+  if (!(years > 0)) return null;
+  const base = balanceAfter({ ...inp, monthlyContribution: 0 }, years);
+  if (base >= target) return 0;
+  const perUnit = balanceAfter({ ...inp, capital: 0, monthlyContribution: 1 }, years);
+  return perUnit > 0 ? (target - base) / perUnit : null;
+}
+
+/** Years until the balance reaches `target` (interpolated); 0 if already there, null if not within `maxYears`. */
+export function yearsToAmount(inp: Pick<PlanInputs, 'capital' | 'monthlyContribution' | 'contributionGrowth' | 'realReturn'>, target: number, maxYears = 100): number | null {
+  if (inp.capital >= target) return 0;
+  let prev = inp.capital;
+  for (let y = 1; y <= maxYears; y++) {
+    const next = grow(prev, inp.realReturn, contributionInYear(inp, y));
+    if (next >= target) return y - 1 + (target - prev) / (next - prev);
+    prev = next;
+  }
+  return null;
+}
+
+/**
+ * Cost of starting the monthly contributions `delay` years later (same end date, the capital keeps growing):
+ * the balance lost at the end, and the monthly contribution needed after the delay to end at the same balance.
+ */
+export function costOfDelay(inp: Pick<PlanInputs, 'capital' | 'monthlyContribution' | 'contributionGrowth' | 'realReturn'>, years: number, delay: number) {
+  const onTime = balanceAfter(inp, years);
+  const d = Math.min(Math.max(0, Math.round(delay)), years);
+  // Capital grows during the delay without contributions, then the plan starts with the same first-year amount
+  const atStart = balanceAfter({ ...inp, monthlyContribution: 0 }, d);
+  const later = balanceAfter({ ...inp, capital: atStart }, years - d);
+  const catchUp = requiredMonthly({ ...inp, capital: atStart }, onTime, years - d);
+  return { onTime, delayed: later, lost: onTime - later, catchUpMonthly: catchUp };
+}

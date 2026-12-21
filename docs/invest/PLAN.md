@@ -104,6 +104,7 @@ Fazele 1–3 pot rula în paralel după faza 0 (fișiere diferite); 4 depinde de
 - [x] 8 Întărire — export/restaurare (`/vault/invest/date/`), „mod discret”, test de stres pe Panou, un singur termen pentru Declarația Unică, helperi comuni, revizie de securitate. Detalii: secțiunea „Întărire (faza 8)”
 - [x] Extra: Imobiliare — `/vault/invest/imobiliare/`: oportunități (locuință / închiriere), avans %, credit fix → IRCC + marjă, DAE, plăți anticipate recurente/oricând, „merită?” vs investit, randament, cumpăr vs chirie, comparație 2–3, legătură cu Avere netă. Detalii: secțiunea „Imobiliare”
 - [x] Extra: Lead-uri apartamente (`/vault/invest/lead-uri/`, data.json `propertyLeads`) și Bloc nou (`/vault/invest/bloc-nou/`, data.json `newBuilds`: proiecte, ofertă cu TVA și tranșe, întrebări pornite din ghidul de întâlnire al lui George, documente, raport). Logica: `src/lib/invest/leads.ts` (testată)
+- [x] Val 1 (calculatoare integrate): Plan „Calculatoare rapide” (`requiredMonthly`, `yearsToAmount`, `costOfDelay` în `projection.ts`), Costuri „Compară două fonduri” (`compareFunds`), Portofoliu → Alocare „Rebalansare completă” (`rebalance.ts` + `withdrawalTax`), Pensie „Proiecție Pilon II/III” (`pensions.ts`)
 - [x] Extra (după faza 7): indice de referință, rezumat lunar pe e-mail, jurnal de decizii, „Ce-ar fi dacă” (retragere), Costuri (comisioane + TER), „Ce cumpăr luna asta”, aplicație pe ecranul telefonului. Detalii: secțiunea „Extra după faza 7”
 
 Prompt-urile pentru fiecare fază: [PROMPTS.md](PROMPTS.md).

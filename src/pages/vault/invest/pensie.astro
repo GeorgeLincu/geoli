@@ -1,6 +1,7 @@
 ---
 import Invest from '../../../layouts/Invest.astro';
 import '../../../styles/invest-retire.css';
+import '../../../styles/invest-calc.css';
 
 // The ids must match src/scripts/invest/retire.ts.
 const CLASSES = [
@@ -96,6 +97,39 @@ const STRATS = [
       </div>
     </section>
   </div>
+
+  <section class="inv-card" aria-labelledby="pilTitle">
+    <h2 id="pilTitle" class="inv-h2">Proiecție Pilon II / Pilon III</h2>
+    <p class="inv-muted">Cât ar putea ajunge fiecare pilon la pensionare și ce plată pe an ar permite, în banii de azi. Soldul pornește de la ultima valoare din Portofoliu → Pilon 2/3 (gri = valoarea folosită dacă lași gol). Contribuția, randamentul și comisionul le iei de pe extras sau din prospectul fondului. „Folosește în Alte venituri” adaugă rândul mai sus; apoi apeși „Salvează”. Calcul informativ, nu recomandare.</p>
+    <div class="calc-grid">
+      <div class="calc-card" data-pillar="pillar2">
+        <h3 class="pf-h3">Pilon II</h3>
+        <label>Soldul de azi (€) <input name="balance" inputmode="decimal" autocomplete="off" /></label>
+        <label>Contribuție lunară (€) <input name="monthly" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+        <label>Creșterea contribuției (% pe an, real) <input name="growth" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+        <label>Randament real (% pe an) <input name="ret" inputmode="decimal" placeholder="3" autocomplete="off" /></label>
+        <label>Comision de administrare (% pe an) <input name="fee" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+        <label>Vârsta de pensionare <input name="retireAge" inputmode="numeric" autocomplete="off" /></label>
+        <label>Ani de plată <input name="payYears" inputmode="numeric" placeholder="10" autocomplete="off" /></label>
+        <p class="calc-out">—</p>
+        <p class="inv-muted calc-note"></p>
+        <button type="button" class="inv-btn" disabled>Folosește în „Alte venituri”</button>
+      </div>
+      <div class="calc-card" data-pillar="pillar3">
+        <h3 class="pf-h3">Pilon III</h3>
+        <label>Soldul de azi (€) <input name="balance" inputmode="decimal" autocomplete="off" /></label>
+        <label>Contribuție lunară (€) <input name="monthly" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+        <label>Creșterea contribuției (% pe an, real) <input name="growth" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+        <label>Randament real (% pe an) <input name="ret" inputmode="decimal" placeholder="3" autocomplete="off" /></label>
+        <label>Comision de administrare (% pe an) <input name="fee" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+        <label>Vârsta de pensionare <input name="retireAge" inputmode="numeric" autocomplete="off" /></label>
+        <label>Ani de plată <input name="payYears" inputmode="numeric" placeholder="10" autocomplete="off" /></label>
+        <p class="calc-out">—</p>
+        <p class="inv-muted calc-note"></p>
+        <button type="button" class="inv-btn" disabled>Folosește în „Alte venituri”</button>
+      </div>
+    </div>
+  </section>
 
   <section class="inv-card" aria-labelledby="gpTitle">
     <h2 id="gpTitle" class="inv-h2">Alocare pe vârstă (glidepath / bond tent)</h2>
