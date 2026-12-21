@@ -149,6 +149,21 @@ const TABS = [
     </div>
     <div class="pf-scroll"><table class="pf-table" id="driftTable"></table></div>
 
+    <h3 class="pf-h3">Expunere pe monede și regiuni</h3>
+    <p class="inv-muted">Cât din portofoliu (cu bifele de mai sus) e în fiecare monedă și în fiecare regiune, după ce ai completat la fiecare instrument. Moneda e cea în care se tranzacționează instrumentul: un ETF global cotat în EUR deține de fapt mai ales acțiuni în USD, așa că pentru expunerea reală uită-te la regiune. „Global” rămâne un singur rând, nu e împărțit pe țări.</p>
+    <div class="pf-grid2">
+      <div>
+        <h3 class="pf-h3">Pe monede</h3>
+        <div class="inv-chart inv-chart--short" id="currencyChart" role="img" aria-label="Expunerea portofoliului pe monede"></div>
+        <div class="pf-scroll"><table class="pf-table" id="currencyTable"></table></div>
+      </div>
+      <div>
+        <h3 class="pf-h3">Pe regiuni</h3>
+        <div class="inv-chart inv-chart--short" id="regionChart" role="img" aria-label="Expunerea portofoliului pe regiuni"></div>
+        <div class="pf-scroll"><table class="pf-table" id="regionTable"></table></div>
+      </div>
+    </div>
+
     <h3 class="pf-h3">Rebalansare prin contribuții</h3>
     <p class="inv-muted">Cât să cumperi din fiecare rând al țintei tale cu suma de luna asta, fără să vinzi nimic. Se completează întâi rândurile cele mai sub țintă.</p>
     <form class="pf-form" id="rebForm" novalidate>

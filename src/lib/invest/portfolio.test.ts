@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computeLedger } from './ledger';
 import { manualFx } from './fx';
 import { manualPrices } from './prices';
-import { valuePortfolio, computeDrift, matchTarget, rebalanceWithContribution, bondLadder, allocationTree, type Holding } from './portfolio';
+import { valuePortfolio, computeDrift, matchTarget, rebalanceWithContribution, bondLadder, allocationTree, exposureBy, type Holding } from './portfolio';
 import { transactionsCsv } from './csv';
 import { emptyData, type InvestData, type TargetAllocation } from './types';
 import { validateDoc } from './validate';
@@ -150,5 +150,29 @@ describe('csv and schema', () => {
   it('the extended data document validates', () => {
     expect(validateDoc('data', data)).toEqual([]);
     expect(validateDoc('data', { ...data, fxRates: [{ date: '2025-01-01', currency: 'XYZ', ron: 1 }] })).not.toEqual([]);
+  });
+});
+
+describe('exposureBy', () => {
+  const hs = [
+    { currency: 'EUR' as const, region: 'global' as const, valueEur: 600 },
+    { currency: 'USD' as const, region: 'us' as const, valueEur: 300 },
+    { currency: 'EUR' as const, region: 'europe' as const, valueEur: 100 },
+    { currency: 'RON' as const, region: 'romania' as const, valueEur: null },
+    { currency: 'GBP' as const, region: 'other' as const, valueEur: 0 },
+  ];
+  it('groups by currency, skips missing/zero values, sorts by value', () => {
+    expect(exposureBy(hs, 'currency')).toEqual([
+      { key: 'EUR', valueEur: 700, share: 0.7 },
+      { key: 'USD', valueEur: 300, share: 0.3 },
+    ]);
+  });
+  it('groups by region', () => {
+    const r = exposureBy(hs, 'region');
+    expect(r.map(x => x.key)).toEqual(['global', 'us', 'europe']);
+    expect(r[0].share).toBeCloseTo(0.6);
+  });
+  it('empty input gives no rows', () => {
+    expect(exposureBy([], 'region')).toEqual([]);
   });
 });
