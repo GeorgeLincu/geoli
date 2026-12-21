@@ -126,6 +126,7 @@
 
 .inv-chart { width: 100%; height: 320px; }
 @media (max-width: 640px) { .inv-chart { height: 260px; } }
+.inv-chart--short { height: 220px; }
 
 /* ─── Buttons ─── */
 .inv-btn {
