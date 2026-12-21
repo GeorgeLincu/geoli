@@ -106,6 +106,7 @@ Fazele 1–3 pot rula în paralel după faza 0 (fișiere diferite); 4 depinde de
 - [x] Extra: Lead-uri apartamente (`/vault/invest/lead-uri/`, data.json `propertyLeads`) și Bloc nou (`/vault/invest/bloc-nou/`, data.json `newBuilds`: proiecte, ofertă cu TVA și tranșe, întrebări pornite din ghidul de întâlnire al lui George, documente, raport). Logica: `src/lib/invest/leads.ts` (testată)
 - [x] Val 1 (calculatoare integrate): Plan „Calculatoare rapide” (`requiredMonthly`, `yearsToAmount`, `costOfDelay` în `projection.ts`), Costuri „Compară două fonduri” (`compareFunds`), Portofoliu → Alocare „Rebalansare completă” (`rebalance.ts` + `withdrawalTax`), Pensie „Proiecție Pilon II/III” (`pensions.ts`)
 - [x] Val 1, punctul 2 — Planificare fiscală de final de an: Taxe → tab „Anul acesta” (anul curent până azi: Declarația Unică estimată, venituri realizate pe categorii, pragul CASS atins + cât mai e până la următorul și cât ar costa, pierderi reportate, pierderi nerealizate la brokerul străin pe instrument cu efectul asupra impozitului/CASS dacă ar fi realizate; secțiunile care depind de parametri neconfirmați sunt marcate). Card „Taxe: anul acesta” pe Panou în noiembrie–decembrie sau când baza CASS e la mai puțin de `tax-rules.json` → `planning.cassAlertRon` (implicit 5 000 lei, editabil în tab) de pragul următor. Logica: `src/lib/invest/tax-plan.ts` (`yearPlan`, `cassHeadroom`, `foreignUnrealized`, `lossOffset`, `yearEndCardVisibility`; testată). Doar cifre, informativ, fără recomandări.
+- [x] Val 2, punctul 6 — Randament pe instrument și cont: Portofoliu → Poziții, tabelele „Randament pe poziție” și „Pe conturi” + linia „Doar X” (indicele de referință din Rapoarte) pe „Evoluția portofoliului”. Detalii: secțiunea „Randament pe instrument și cont (val 2, punctul 6)”
 - [x] Extra (după faza 7): indice de referință, rezumat lunar pe e-mail, jurnal de decizii, „Ce-ar fi dacă” (retragere), Costuri (comisioane + TER), „Ce cumpăr luna asta”, aplicație pe ecranul telefonului. Detalii: secțiunea „Extra după faza 7”
 
 Prompt-urile pentru fiecare fază: [PROMPTS.md](PROMPTS.md).
@@ -266,6 +267,27 @@ Did the daily cron (BNR rates, Yahoo prices, long history, e-mail alerts, monthl
   Panou → „De verificat” gets one „Sistem” line linking to it when the level is warn/error.
 - Tested locally on 2026-12-21 with invented status files (owner 200; another admin → 404 on page and API; 375 px; dark; no console errors).
   Not tested: the real cron and e-mail on Cloudflare — this card is the first place to see them.
+
+## Randament pe instrument și cont (val 2, punctul 6)
+Where did the gain come from, and which account/position did well?
+- **Logic** `src/lib/invest/performance.ts` (tested in `performance.test.ts`, invented data, worked examples). EUR at the BNR rate of each
+  transaction date; value on the evaluation date („Evaluare la”); Pillar 2/3 left out (same scope as the reports).
+  - `performance(data, src, asOf)` → rows per position (account + instrument, closed ones included), per account, and the total.
+    Position view: money in = buys (+ fees) and securities transferred in; money back = sales (net of fees and withheld tax), the
+    instrument's dividends/interest (net), securities transferred out; transfers at the market price of the day (else average cost).
+    Account view: cash-tracked accounts use deposits/withdrawals/cash transfers, others buys/sales/income/standalone fees (as
+    `portfolioFlows`), plus securities moved between accounts. Total = `portfolioFlows` (transfers between accounts are not flows).
+  - Each row: invested, returned, value, gain = value + returned − invested, realised (ledger, EUR at sale date), income (net),
+    `xirr` (annualised, `returns.ts`), `simple` = gain / invested, `days`. `headline()` = XIRR when held ≥ 365 days, else the plain
+    total return (never annualise a short holding). `share` = position gain / total gain (null when the total is ~0); `otherGain` =
+    total − Σ positions (cash interest, standalone fees, FX on cash).
+  - `benchmarkLine(points, flows, priceEur)`: the portfolio flows of `buildHistory` buy/sell units of the benchmark at its EUR price of
+    the flow date; value = units × price at each month-end. Prices usable when ≤ 14 days old. If the price history starts after the
+    first point, the line starts at the first month-end with a price, seeded with the portfolio's value then (`seeded`); withdrawals
+    larger than the holding floor it at 0 (`depleted`). Price only, distributions not added back (as `benchmarkReturn`).
+- **UI** (`portfolio.ts` `renderPerformance`, `historyOption`): tables `#perfTable` (+ „Alte elemente” and total rows) and `#accPerfTable`
+  under the positions; dotted „Doar X” series + `#benchNote` under the chart (prompt to pick one in Rapoarte when none is set).
+- Tested locally on 2026-12-21 with invented data (owner 200; another e-mail → 404 on page and API; 375 px; dark; no console errors).
 
 ## Imobiliare
 Page `/vault/invest/imobiliare/` (nav Planuri): `src/pages/vault/invest/imobiliare.astro`, `src/scripts/invest/realestate.ts` (state, editor,

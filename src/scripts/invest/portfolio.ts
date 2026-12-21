@@ -24,6 +24,7 @@ import { rulesFor, unconfirmedParams } from '../../lib/invest/tax-ro';
 import { taxResults } from '../../lib/invest/report';
 import type { TaxRules } from '../../lib/invest/types';
 import { buildHistory } from '../../lib/invest/report';
+import { performance, headline, benchmarkLine, priceEurOf, type PerfRow } from '../../lib/invest/performance';
 import { transactionsCsv } from '../../lib/invest/csv';
 import { ACCOUNT_TYPE_LABEL, ASSET_CLASS_LABEL, REGION_LABEL, TX_TYPE_LABEL } from '../../lib/invest/labels';
 
@@ -289,10 +290,56 @@ function renderPositions() {
     rows, 'Nicio poziție deschisă. Adaugă o cumpărare în tab-ul „Tranzacții”.',
     pos.length ? h('tr', {}, h('td', { colspan: '6' }, 'Total'), num(money0(totalEur, '€')), td(''), td(''), td('')) : undefined);
 
+  renderPerformance();
+
   const cashRows = ledger.cash.filter(c => ledger.cashTracked.has(c.accountId)).map(c => h('tr', {},
     td(accName(c.accountId)), td(c.currency), num(money(c.amount, c.currency), signClass(c.amount)),
   ));
   table($('#cashTable'), ['Cont', 'Moneda', ['Sold', 'num']], cashRows, 'Niciun cont cu depuneri înregistrate.');
+}
+
+// ─── Return per position and account ───
+
+/** Headline return: XIRR per year when held a year or more, else the plain total return. */
+function retCell(r: PerfRow) {
+  const hl = headline(r);
+  if (hl.value === null) return num('—');
+  return num(h('span', {}, pct(hl.value), ' ', h('span', { class: 'pf-tag', title: hl.annual ? 'XIRR: randament anual ponderat cu banii' : 'deținut sub un an: câștig total / bani investiți' }, hl.annual ? 'pe an' : 'total')), signClass(hl.value));
+}
+
+function renderPerformance() {
+  const perf = performance(data, { fx, prices }, asOf);
+  const gainCells = (r: PerfRow) => [
+    num(money0(r.invested, '€')), num(money0(r.returned, '€')), num(money0(r.value, '€')),
+    num(money0(r.gain, '€'), signClass(r.gain)), num(money0(r.realized, '€'), signClass(r.realized)), num(money0(r.income, '€')),
+  ];
+  const share = (x: number | null) => num(x === null ? '—' : pct(x), signClass(x));
+  const rows = perf.positions.map(r => h('tr', {},
+    td(h('span', {}, instName(r.instrumentId), r.open ? null : h('span', { class: 'pf-tag', title: 'vândută integral' }, ' închisă'))),
+    td(accName(r.accountId)), ...gainCells(r), retCell(r), share(r.share),
+  ));
+  const t = perf.total;
+  const base = Math.abs(t.gain) > 0.5 ? t.gain : null;
+  const foot = perf.positions.length ? [
+    h('tr', {}, h('td', { colspan: '5', title: 'Dobânzi la cash-ul din cont, comisioane fără instrument, schimbarea cursului pe cash' }, 'Alte elemente (cash, comisioane)'), num(money0(perf.otherGain, '€'), signClass(perf.otherGain)), td(''), td(''), td(''), share(base === null ? null : perf.otherGain / base)),
+    h('tr', {}, td('Total portofoliu'), td(''), ...gainCells(t), retCell(t), share(base === null ? null : 1)),
+  ] : [];
+  table($('#perfTable'),
+    ['Instrument', 'Cont', ['Investit', 'num'], ['Încasat înapoi', 'num'], ['Valoare', 'num'], ['Câștig total', 'num'], ['din care realizat', 'num'], ['Dividende + dobânzi nete', 'num'], ['Randament', 'num'], ['% din câștigul total', 'num']],
+    rows, 'Nicio tranzacție încă.');
+  if (foot.length) $('#perfTable').append(h('tfoot', {}, ...foot));
+
+  const accRows = perf.accounts.map(r => h('tr', {}, td(accName(r.accountId)), ...gainCells(r), retCell(r)));
+  table($('#accPerfTable'),
+    ['Cont', ['Investit', 'num'], ['Încasat înapoi', 'num'], ['Valoare', 'num'], ['Câștig total', 'num'], ['din care realizat', 'num'], ['Dividende + dobânzi nete', 'num'], ['Randament', 'num']],
+    accRows, 'Niciun cont cu tranzacții (Pilon 2/3 nu intră aici).',
+    perf.accounts.length > 1 ? h('tr', {}, td('Total'), ...gainCells(t), retCell(t)) : undefined);
+
+  const note = $('#perfNote');
+  note.replaceChildren(...(perf.missingFx
+    ? [h('li', {}, `${perf.missingFx} tranzacții sau poziții nu au curs BNR pentru ziua lor și au fost lăsate deoparte la randamente. Apasă „Actualizează acum” în Panou, apoi reîncarcă pagina.`)]
+    : []));
+  note.hidden = !perf.missingFx;
 }
 
 // ─── Transactions ───
@@ -881,14 +928,37 @@ function historyOption(t: ChartTheme): EChartsCoreOption {
   const flows = hist?.flows ?? [];
   let k = 0, invested = 0;
   const inv = pts.map(p => { while (k < flows.length && flows[k].date <= p.date) invested += flows[k++].amount; return Math.round(invested); });
+  const series: Record<string, unknown>[] = [
+    { name: 'Valoare portofoliu', type: 'line', data: pts.map(p => Math.round(p.eur)), showSymbol: false, areaStyle: { opacity: 0.12 } },
+    { name: 'Bani investiți (net)', type: 'line', data: inv, showSymbol: false, lineStyle: { type: 'dashed' } },
+  ];
+  // Optional benchmark: the same money flows invested only in the instrument chosen in Rapoarte
+  const bm = instById(data.settings.benchmarkInstrumentId);
+  const note = $('#benchNote');
+  if (!bm) {
+    note.replaceChildren('Poți adăuga o linie de comparație „ce-ar fi fost dacă puneam totul într-un singur instrument”: alege instrumentul de referință în ', h('a', { href: '/vault/invest/rapoarte/' }, 'Rapoarte'), '.');
+  } else if (pts.length) {
+    const label = `Doar ${bm.ticker || bm.name}`;
+    const line = benchmarkLine(pts, flows, priceEurOf(bm, { fx, prices }));
+    series.push({ name: label, type: 'line', data: line.values.map(v => (v === null ? null : Math.round(v))), showSymbol: false, connectNulls: false, lineStyle: { type: 'dotted', width: 2 } });
+    const parts: string[] = [];
+    if (line.start === null) parts.push(`${instName(bm.id)} nu are prețuri pentru perioada asta, așa că linia „${label}” lipsește. Prețurile vin din sursa de preț a instrumentului (Panou → Prețuri și cursuri).`);
+    else {
+      parts.push(`Linia punctată „${label}”: aceleași sume, în aceleași zile, puse doar în ${bm.ticker || bm.name}, la prețul lui în EUR (fără dividendele distribuite; exact pentru un fond cu acumulare).`);
+      if (line.seeded) parts.push(`Prețurile lui încep abia din ${fmtDate(line.start)}: linia pornește de acolo, de la valoarea portofoliului din acea lună, apoi primește aceleași depuneri și retrageri.`);
+      const last = line.values[line.values.length - 1];
+      if (last !== null && last !== undefined) parts.push(`La ${fmtDate(pts[pts.length - 1].date)}: portofoliul ${money0(pts[pts.length - 1].eur, '€')}, doar ${bm.ticker || bm.name} ${money0(last, '€')}.`);
+      if (line.depleted) parts.push('Retragerile au depășit la un moment dat valoarea din linia de comparație; acolo a fost oprită la zero.');
+    }
+    note.replaceChildren(parts.join(' '));
+  } else note.replaceChildren('');
   return {
-    tooltip: { ...tooltipBase(t), trigger: 'axis', valueFormatter: (v: unknown) => money0(Number(v), '€') },
+    tooltip: { ...tooltipBase(t), trigger: 'axis', valueFormatter: (v: unknown) => (v === null || v === undefined || v === '-' ? '—' : money0(Number(v), '€')) },
+    legend: { top: 0, textStyle: { color: t.muted } },
+    grid: { left: 8, right: 16, top: 36, bottom: 8, containLabel: true },
     xAxis: { type: 'category', data: pts.map(p => p.date.slice(0, 7)), ...axisStyle(t), splitLine: { show: false } },
     yAxis: { type: 'value', ...axisStyle(t), axisLabel: { color: t.muted, formatter: (v: number) => `${NF0.format(v / 1000)}k` } },
-    series: [
-      { name: 'Valoare portofoliu', type: 'line', data: pts.map(p => Math.round(p.eur)), showSymbol: false, areaStyle: { opacity: 0.12 } },
-      { name: 'Bani investiți (net)', type: 'line', data: inv, showSymbol: false, lineStyle: { type: 'dashed' } },
-    ],
+    series,
     graphic: pts.length ? undefined : [{ type: 'text', left: 'center', top: 'middle', style: { text: 'Nicio tranzacție încă', fill: t.muted, fontSize: 14 } }],
   };
 }

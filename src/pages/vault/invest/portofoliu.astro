@@ -54,8 +54,16 @@ const TABS = [
     <p class="inv-muted">Preț: <b>piață</b> = ultimul preț (automat sau corectat de tine în „Cursuri & prețuri”), <b>nominal</b> = valoarea nominală a titlului de stat, <b>cost</b> = fără preț, se folosește costul mediu.</p>
     <h3 class="pf-h3">Evoluția portofoliului</h3>
     <p class="inv-muted">Valoarea la sfârșitul fiecărei luni (fără Pilon 2/3) față de banii puși net. Pentru toată averea (cash, imobile, datorii) vezi <a href="/vault/invest/avere/">Avere netă</a>.</p>
-    <div class="inv-chart" id="historyChart" role="img" aria-label="Valoarea portofoliului în timp față de banii investiți"></div>
+    <div class="inv-chart" id="historyChart" role="img" aria-label="Valoarea portofoliului în timp față de banii investiți și, opțional, față de instrumentul de referință"></div>
+    <p class="inv-muted" id="benchNote"></p>
     <div class="pf-scroll"><table class="pf-table" id="positionsTable"></table></div>
+    <h3 class="pf-h3">Randament pe poziție</h3>
+    <p class="inv-muted">Totul în EUR, la cursul BNR din ziua fiecărei tranzacții, de la prima tranzacție până la data evaluării. <b>Câștig total</b> = valoarea de azi + ce ai încasat înapoi (vânzări, dividende și dobânzi nete) − ce ai investit (cumpărări cu comision). Include câștigul realizat, veniturile și efectul cursului valutar. <b>Randament</b>: dacă deții de cel puțin un an, randamentul anual ponderat cu banii (XIRR, „pe an”); sub un an, câștigul total împărțit la banii investiți („total”), fără anualizare. <b>% din câștigul total</b> = cât din câștigul portofoliului vine din fiecare poziție (o poziție pe pierdere are procent negativ). Pozițiile vândute integral apar ca „închisă”. Fără Pilon 2/3.</p>
+    <div class="pf-scroll"><table class="pf-table" id="perfTable"></table></div>
+    <h3 class="pf-h3">Pe conturi</h3>
+    <p class="inv-muted">La conturile cu depuneri înregistrate, banii investiți sunt depunerile (minus retragerile), iar valoarea include cash-ul; la celelalte, cumpărările și vânzările. Titlurile mutate între conturi contează ca ieșire dintr-un cont și intrare în celălalt, la valoarea din ziua transferului; în total se anulează.</p>
+    <div class="pf-scroll"><table class="pf-table" id="accPerfTable"></table></div>
+    <ul class="pf-warnings" id="perfNote" hidden></ul>
     <h3 class="pf-h3">Cash pe conturi</h3>
     <p class="inv-muted">Apar doar conturile în care ai înregistrat depuneri sau retrageri; doar cash-ul lor intră în valoarea totală.</p>
     <div class="pf-scroll"><table class="pf-table" id="cashTable"></table></div>
