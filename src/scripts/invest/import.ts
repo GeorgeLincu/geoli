@@ -191,12 +191,12 @@ function renderMapping() {
   table($('#sampleTable'), ['Rând', ...t.headers], sample.map(r => h('tr', {}, h('td', {}, r.line), ...t.headers.map((_, i) => h('td', {}, r.cells[i] ?? '')))), 'Niciun rând de date.');
 
   // type values
-  const typeOpts: [string, string][] = [['', '— nealocat —'], ...TX_TYPES.map(x => [x, TX_TYPE_LABEL[x]] as [string, string]), ['skip', 'Ignoră rândul']];
+  const typeOpts: [string, string][] = [['', '— nealocat —'], ...TX_TYPES.map(x => [x, TX_TYPE_LABEL[x]] as [string, string]), ['withholding', 'Impozit reținut (se adaugă la dividend)'], ['skip', 'Ignoră rândul']];
   const typeVals = distinctValues(t, preset.columns.type);
   table($('#typeMapTable'), ['Valoare', 'Înseamnă'], typeVals.map(v => {
     const s = select(typeOpts, preset.typeMap[v.toLowerCase()] ?? '', { 'aria-label': `Tipul pentru „${v}”` });
     s.addEventListener('change', () => {
-      if (s.value) preset.typeMap[v.toLowerCase()] = s.value as TxType | 'skip';
+      if (s.value) preset.typeMap[v.toLowerCase()] = s.value as TxType | 'skip' | 'withholding';
       else delete preset.typeMap[v.toLowerCase()];
       renderAll();
     });
@@ -444,11 +444,11 @@ async function doImport() {
   const include = new Set(preview.rows.filter(r => included(r.line, r.status)).map(r => r.line));
   const accepted = acceptedInstruments();
   const res = applyImport(data, preview, include, accepted, newId);
-  const msg = `Adaugi ${res.added} tranzacții${res.instrumentsAdded ? ` și ${res.instrumentsAdded} instrumente noi` : ''} în registru?`;
+  const msg = `Adaugi ${res.added} tranzacții${res.instrumentsAdded ? ` și ${res.instrumentsAdded} instrumente noi` : ''}${res.updated ? ` și completezi impozitul reținut la ${res.updated} dividende existente` : ''} în registru?`;
   if (!confirm(msg)) return;
   const btn = $<HTMLButtonElement>('#importBtn');
   btn.disabled = true;
-  if (await save(res.data, `Am importat ${res.added} tranzacții${res.instrumentsAdded ? ` și ${res.instrumentsAdded} instrumente` : ''}.`)) {
+  if (await save(res.data, `Am importat ${res.added} tranzacții${res.instrumentsAdded ? ` și ${res.instrumentsAdded} instrumente` : ''}${res.updated ? `; impozit reținut completat la ${res.updated} dividende` : ''}.`)) {
     // Imported instruments now exist; the same file would show as duplicates from here on.
     for (const [k, p] of proposals) if (res.data.instruments.some(i => i.id === p.inst.id)) proposals.delete(k);
     overrides.clear();

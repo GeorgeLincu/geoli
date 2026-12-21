@@ -352,7 +352,8 @@ export interface ImportPreset {
   /** Field → header text of the CSV column */
   columns: Partial<Record<ImportField, string>>;
   /** Value found in the type column (lower-case) → transaction type, or 'skip' to ignore the row */
-  typeMap: Record<string, TxType | 'skip'>;
+  /** 'withholding' = tax withheld on a dividend, reported on its own row (added to the matching dividend) */
+  typeMap: Record<string, TxType | 'skip' | 'withholding'>;
   /** No type column (or unmapped value): positive quantity = buy, negative = sell */
   typeFromSign?: boolean;
   /** Value found in the account column → account id */
