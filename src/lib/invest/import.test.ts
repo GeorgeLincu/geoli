@@ -343,3 +343,64 @@ describe('instrument proposals follow the account', () => {
     expect(props[0].draft).toMatchObject({ currency: 'RON', region: 'romania' });
   });
 });
+
+describe('Interactive Brokers cash transactions preset (invented rows)', () => {
+  const preset = { ...BUILTIN_PRESETS.find(p => p.id === 'builtin-ibkr-flex-cash')!, accountMap: { U0000001: 'a1' } };
+  const data: InvestData = {
+    ...base(),
+    instruments: [{ id: 'i1', ticker: 'AAA', isin: 'US0000000001', name: 'Alpha Corp', assetClass: 'equity', region: 'us', currency: 'USD' }],
+    accounts: [{ id: 'a1', name: 'IB', type: 'foreign_broker', currency: 'USD' }],
+  };
+  const csv = [
+    'ClientAccountID,CurrencyPrimary,Symbol,Description,ISIN,SettleDate,Amount,Type',
+    'U0000001,USD,AAA,AAA CASH DIVIDEND USD 0.50 PER SHARE,US0000000001,20250315,50,Dividends',
+    'U0000001,USD,AAA,AAA US TAX,US0000000001,20250315,-7.5,Withholding Tax',
+    'U0000001,USD,,USD CREDIT INT FOR MAR-2025,,20250403,1.23,Broker Interest Received',
+    'U0000001,USD,,MONTHLY FEE,,20250403,-10,Other Fees',
+    'U0000001,EUR,,CASH RECEIPTS,,20250101,1000,Deposits/Withdrawals',
+  ].join('\n');
+
+  it('dividend gets the tax withheld from its own row; interest, fee; deposits skipped', () => {
+    const pv = buildPreview(readTable(csv, preset), preset, data);
+    const by = Object.fromEntries(pv.rows.map(r => [r.line, r]));
+    expect(by[2].status).toBe('new');
+    expect(by[2].tx).toMatchObject({ type: 'dividend', instrumentId: 'i1', amount: 50, withheldTax: 7.5, currency: 'USD', date: '2025-03-15' });
+    expect(by[3].status).toBe('skipped');
+    expect(by[3].reasons.join(' ')).toContain('rândul 2');
+    expect(by[4].tx).toMatchObject({ type: 'interest', amount: 1.23 });
+    expect(by[5].tx).toMatchObject({ type: 'fee', amount: 10 });
+    expect(by[6].status).toBe('skipped');
+  });
+
+  it('a withholding row for a dividend already in the ledger updates that transaction', () => {
+    const withDiv = { ...data, transactions: [{ id: 'd1', date: '2025-03-15', type: 'dividend' as const, accountId: 'a1', instrumentId: 'i1', amount: 50, currency: 'USD' as const }] };
+    const only = csv.split('\n').slice(0, 1).concat(csv.split('\n')[2]).join('\n');
+    const pv = buildPreview(readTable(only, preset), preset, withDiv);
+    const row = pv.rows[0];
+    expect(row.status).toBe('new');
+    expect(row.mergeInto).toBe('d1');
+    const res = applyImport(withDiv, pv, new Set([row.line]), [], () => 'x');
+    expect(res.added).toBe(0);
+    expect(res.data.transactions.find(t => t.id === 'd1')!.withheldTax).toBe(7.5);
+    // Running the same import again: the dividend already has its tax
+    const again = buildPreview(readTable(only, preset), preset, res.data);
+    expect(again.rows[0].status).toBe('duplicate');
+  });
+
+  it('a withholding row without any dividend is an error', () => {
+    const only = csv.split('\n').slice(0, 1).concat(csv.split('\n')[2]).join('\n');
+    expect(buildPreview(readTable(only, preset), preset, data).rows[0].status).toBe('error');
+  });
+});
+
+describe('account-level interest', () => {
+  it('broker interest with only a description proposes no instrument', () => {
+    const preset = { ...BUILTIN_PRESETS.find(p => p.id === 'builtin-ibkr-flex-cash')!, accountMap: { U0000001: 'a1' } };
+    const csv = 'ClientAccountID,CurrencyPrimary,Symbol,Description,ISIN,SettleDate,Amount,Type\nU0000001,EUR,,CREDIT INT,,20251203,0.8,Broker Interest Received\n';
+    const t = readTable(csv, preset);
+    expect(findNewInstruments(t, preset, base())).toEqual([]);
+    const row = buildPreview(t, preset, base()).rows[0];
+    expect(row.status).toBe('new');
+    expect(row.tx?.instrumentId).toBeUndefined();
+  });
+});
