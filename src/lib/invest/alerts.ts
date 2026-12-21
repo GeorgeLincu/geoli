@@ -11,6 +11,7 @@ import type { Currency, Transaction, TaxRules } from './types';
 import { nextDuDeadline, type DuDeadline } from './tax-ro';
 import { normalizeLevels, nextAlertLevel, latestIpsVersion, type DipLevel, type IpsLevels } from './drawdown';
 import type { ReinvestReminder } from './calendar';
+import type { RealEstateReminder } from './leads';
 
 export const ALERTS_VERSION = 1;
 
@@ -59,6 +60,8 @@ export interface AlertState {
   maturities: string[];
   /** "<instrument id>|<maturity>" "de reinvestit" reminders already sent (income calendar) */
   reinvest?: string[];
+  /** RealEstateReminder keys already sent (lead next steps, new-build tranches) */
+  realEstate?: string[];
   lastRun?: string;
   /** Test e-mails: rate limit */
   lastTest?: string;
@@ -224,9 +227,14 @@ export interface AlertInput {
   reinvest?: ReinvestReminder[];
   /** Absolute link to the income calendar */
   calendarUrl?: string;
+  /** Lead next steps and new-build tranches George asked to be reminded of (only the master switch applies) */
+  realEstate?: RealEstateReminder[];
+  /** Absolute links to the Lead-uri and Bloc nou pages */
+  leadsUrl?: string;
+  newBuildUrl?: string;
 }
 
-export interface AlertItem { kind: 'drawdown' | 'stale' | 'du' | 'maturity' | 'reinvest'; line: string }
+export interface AlertItem { kind: 'drawdown' | 'stale' | 'du' | 'maturity' | 'reinvest' | 'realestate'; line: string }
 export interface AlertPlan { items: AlertItem[]; state: AlertState; subject: string; text: string }
 
 const daysBetween = (a: string, b: string) =>
@@ -355,6 +363,25 @@ export function planAlerts(input: AlertInput): AlertPlan {
     state.reinvest = sent.slice(-200);
   }
 
+  // Real estate: a lead's next step on its day, a new-build tranche N days before (opt-in on those pages)
+  if (input.realEstate?.length) {
+    const sent = state.realEstate ?? [];
+    for (const r of [...input.realEstate].sort((a, b) => a.date.localeCompare(b.date))) {
+      const left = daysBetween(today, r.date);
+      if (left > r.daysBefore || left < -r.graceDays || sent.includes(r.key)) continue;
+      sent.push(r.key);
+      const when = left === 0 ? 'azi' : left > 0 ? `peste ${left} ${left === 1 ? 'zi' : 'zile'}` : `acum ${-left} ${left === -1 ? 'zi' : 'zile'}`;
+      let line = r.kind === 'lead'
+        ? `${r.label} — programat pe ${roDate(r.date)} (${when}).`
+        : `${r.label}: plata e pe ${roDate(r.date)} (${when}).`;
+      if (r.kind === 'tranche' && amounts && r.amount !== null) line += ` Suma: ${money(Math.round(r.amount), 'EUR')}.`;
+      const url = r.kind === 'lead' ? input.leadsUrl : input.newBuildUrl;
+      if (url) line += ` ${url}`;
+      items.push({ kind: 'realestate', line });
+    }
+    state.realEstate = sent.slice(-300);
+  }
+
   state.lastRun = now;
   const { subject, text } = composeEmail(items, input.pageUrl);
   return { items, state, subject, text };
@@ -362,7 +389,7 @@ export function planAlerts(input: AlertInput): AlertPlan {
 
 const SUBJECTS: Record<AlertItem['kind'], string> = {
   drawdown: 'scădere de la maxim', stale: 'prețuri neactualizate', du: 'Declarația unică', maturity: 'scadențe',
-  reinvest: 'de reinvestit',
+  reinvest: 'de reinvestit', realestate: 'imobiliare',
 };
 
 /** Plain-text digest: one e-mail per run, grouped by kind. */
@@ -386,7 +413,7 @@ export function composeEmail(items: readonly AlertItem[], pageUrl: string, test 
   const sections: string[] = [];
   const titles: Record<AlertItem['kind'], string> = {
     drawdown: 'Scădere de la maxim', stale: 'Prețuri care nu se mai actualizează', du: 'Declarația unică', maturity: 'Scadențe apropiate',
-    reinvest: 'De reinvestit',
+    reinvest: 'De reinvestit', realestate: 'Imobiliare (lead-uri și plăți bloc nou)',
   };
   for (const k of kinds) sections.push(`${titles[k]}:\n${items.filter(i => i.kind === k).map(i => `- ${i.line}`).join('\n')}`);
   const text = [

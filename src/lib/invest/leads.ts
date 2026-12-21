@@ -3,7 +3,9 @@
 import type {
   PropertyLead, LeadStatus, InstallState, HeatingKind, SeismicState, PropertyCondition,
   NewBuildDoc, NewBuildProject, NewBuildQuestion, NewBuildCategory, NewBuildProjectStatus,
+  ViewingCheck, TrancheKey, InvestData,
 } from './types';
+import { TRANCHE_KEYS } from './types';
 
 // ───────────────────────── Labels ─────────────────────────
 
@@ -243,4 +245,171 @@ export function projectReport(p: NewBuildProject, questions: readonly NewBuildQu
   if (open.length) lines.push('', `Rămase de întrebat: ${open.length}`);
   if (p.notes) lines.push('', `Notițe: ${p.notes}`);
   return lines.join('\n');
+}
+
+// ───────────────────────── Viewing checklist ─────────────────────────
+
+/** Generic things to look at during a viewing. Copied into the lead when George ticks or edits one. */
+export const VIEWING_CHECKS: { id: string; text: string }[] = [
+  { id: 'v_umezeala', text: 'Pete de umezeală sau mucegai: colțuri, tavan, baie, în spatele mobilei' },
+  { id: 'v_fisuri', text: 'Fisuri în pereți, la colțurile ușilor și ale ferestrelor' },
+  { id: 'v_apa', text: 'Presiunea apei și apa caldă: deschide robinetele, trage apa' },
+  { id: 'v_electric', text: 'Tabloul electric (siguranțe automate), prize, împământare' },
+  { id: 'v_incalzire', text: 'Centrala sau caloriferele: vârsta, ultima revizie, funcționează' },
+  { id: 'v_ferestre', text: 'Ferestrele se închid etanș; fără condens între geamuri' },
+  { id: 'v_lumina', text: 'Lumina naturală și orientarea camerelor' },
+  { id: 'v_zgomot', text: 'Zgomot: stradă, vecini, lift, tubulatură (ideal, revino la altă oră)' },
+  { id: 'v_suprafata', text: 'Suprafața reală față de anunț (măsoară o cameră)' },
+  { id: 'v_contoare', text: 'Contoarele de apă, gaz și curent; repartitoarele' },
+  { id: 'v_bloc', text: 'Scara, liftul, subsolul și acoperișul / terasa blocului' },
+  { id: 'v_inventar', text: 'Ce rămâne în apartament față de ce scrie în anunț' },
+  { id: 'v_parcare', text: 'Locuri de parcare în zonă seara' },
+  { id: 'v_semnal', text: 'Semnal de telefon și furnizori de internet' },
+  { id: 'v_acte', text: 'Cere să vezi actul de proprietate și un extras de Carte Funciară recent' },
+];
+
+/** The lead's checklist, or the built-in one (unticked) when George hasn't changed it yet. */
+export const viewingItems = (l: Pick<PropertyLead, 'viewing'>): ViewingCheck[] =>
+  l.viewing ?? VIEWING_CHECKS.map(c => ({ ...c }));
+
+export function viewingProgress(l: Pick<PropertyLead, 'viewing'>) {
+  const items = viewingItems(l);
+  return { done: items.filter(i => i.done).length, total: items.length };
+}
+
+// ───────────────────────── € / m² per zone ─────────────────────────
+
+export interface SqmStat { count: number; avg: number; median: number; min: number; max: number }
+export interface ZoneStat { zone: string; leads: number; asking: SqmStat | null; negotiated: SqmStat | null }
+
+function stat(values: number[]): SqmStat | null {
+  if (!values.length) return null;
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return {
+    count: s.length, avg: s.reduce((a, b) => a + b, 0) / s.length,
+    median: s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2, min: s[0], max: s[s.length - 1],
+  };
+}
+
+export const NO_ZONE = '(fără zonă)';
+
+/**
+ * Asking and negotiated € per usable m² grouped by zone (case and spaces ignored; the first spelling is shown).
+ * All statuses by default (a rejected lead is still a price seen in the market). Only leads with a usable area count. Sorted by number of leads, then name.
+ */
+export function zoneStats(leads: readonly PropertyLead[], opts: { activeOnly?: boolean } = {}): ZoneStat[] {
+  const groups = new Map<string, { zone: string; leads: number; asking: number[]; negotiated: number[] }>();
+  for (const l of leads) {
+    if (opts.activeOnly && CLOSED_LEAD_STATUSES.includes(l.status)) continue;
+    if (!l.usableArea || l.usableArea <= 0) continue;
+    const name = l.zone?.trim().replace(/\s+/g, ' ') || NO_ZONE;
+    const key = name.toLocaleLowerCase('ro-RO');
+    const g = groups.get(key) ?? { zone: name, leads: 0, asking: [], negotiated: [] };
+    const a = pricePerSqm(l.askingPriceEur, l.usableArea);
+    const n = pricePerSqm(l.negotiatedPriceEur, l.usableArea);
+    if (a === null && n === null) continue;
+    g.leads++;
+    if (a !== null) g.asking.push(a);
+    if (n !== null) g.negotiated.push(n);
+    groups.set(key, g);
+  }
+  return [...groups.values()]
+    .map(g => ({ zone: g.zone, leads: g.leads, asking: stat(g.asking), negotiated: stat(g.negotiated) }))
+    .sort((a, b) => b.leads - a.leads || (a.zone === NO_ZONE ? 1 : 0) - (b.zone === NO_ZONE ? 1 : 0) || a.zone.localeCompare(b.zone, 'ro'));
+}
+
+// ───────────────────────── New-build payment calendar ─────────────────────────
+
+export const TRANCHE_LABEL: Record<TrancheKey, string> = {
+  reservation: 'Rezervare', preContract: 'Antecontract', intermediate: 'Tranșă intermediară', handover: 'La predare (restul)',
+};
+
+export interface Tranche {
+  key: TrancheKey;
+  label: string;
+  /** Share of the total with VAT */
+  pct: number | null;
+  /** € with VAT; null without a price */
+  amount: number | null;
+  date?: string;
+  paid: boolean;
+}
+
+/** The project's tranches with amounts from newBuildCalc(). Tranches with 0% are left out (handover is always shown). */
+export function newBuildTranches(p: NewBuildProject): Tranche[] {
+  const c = newBuildCalc(p);
+  const pcts: Record<TrancheKey, number | undefined> = {
+    reservation: p.reservation, preContract: p.preContract, intermediate: p.intermediate,
+    handover: c.beforeHandoverPct === null ? undefined : Math.max(0, 1 - c.beforeHandoverPct),
+  };
+  const out: Tranche[] = [];
+  for (const key of TRANCHE_KEYS) {
+    const pct = pcts[key];
+    if (key !== 'handover' && !pct && !p.trancheDates?.[key]) continue;
+    const amount = key === 'handover' ? c.atHandover : c.total !== null && pct !== undefined ? c.total * pct : null;
+    out.push({ key, label: TRANCHE_LABEL[key], pct: pct ?? null, amount, date: p.trancheDates?.[key], paid: !!p.tranchesPaid?.[key] });
+  }
+  return out;
+}
+
+export interface UpcomingTranche extends Tranche { projectId: string; projectName: string; daysLeft: number }
+
+const daysFrom = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+/** Unpaid dated tranches of the projects still in play (not rejected), overdue first, then by date. */
+export function upcomingTranches(projects: readonly NewBuildProject[], today: string): UpcomingTranche[] {
+  const out: UpcomingTranche[] = [];
+  for (const p of projects) {
+    if (p.status === 'respins') continue;
+    for (const t of newBuildTranches(p)) {
+      if (t.paid || !t.date) continue;
+      out.push({ ...t, projectId: p.id, projectName: p.name, daysLeft: daysFrom(today, t.date) });
+    }
+  }
+  return out.sort((a, b) => a.date!.localeCompare(b.date!) || a.projectName.localeCompare(b.projectName, 'ro'));
+}
+
+// ───────────────────────── E-mail reminders (alerts cron) ─────────────────────────
+
+export interface RealEstateReminder {
+  /** De-duplication key: a changed date makes a new reminder */
+  key: string;
+  kind: 'lead' | 'tranche';
+  date: string;
+  /** Send from this many days before the date… */
+  daysBefore: number;
+  /** …until this many days after it (a missed cron run still sends once) */
+  graceDays: number;
+  label: string;
+  /** € (tranches only), shown only when the alert settings include amounts */
+  amount: number | null;
+}
+
+export const LEAD_REMINDER_GRACE_DAYS = 3;
+
+/** Lead next steps George asked to be e-mailed about, and new-build tranches with a reminder. */
+export function realEstateReminders(
+  data: Pick<InvestData, 'propertyLeads' | 'newBuilds'>, today: string,
+): RealEstateReminder[] {
+  const out: RealEstateReminder[] = [];
+  for (const l of data.propertyLeads ?? []) {
+    if (!l.nextActionRemind || !l.nextActionDate || CLOSED_LEAD_STATUSES.includes(l.status)) continue;
+    if (daysFrom(today, l.nextActionDate) < -LEAD_REMINDER_GRACE_DAYS) continue;
+    out.push({
+      key: `lead|${l.id}|${l.nextActionDate}`, kind: 'lead', date: l.nextActionDate, daysBefore: 0, graceDays: LEAD_REMINDER_GRACE_DAYS,
+      label: `${l.title}: ${l.nextAction || 'următorul pas'}`, amount: null,
+    });
+  }
+  for (const p of data.newBuilds?.projects ?? []) {
+    if (p.trancheRemindDays === undefined || p.status === 'respins') continue;
+    for (const t of newBuildTranches(p)) {
+      if (t.paid || !t.date || daysFrom(today, t.date) < 0) continue;
+      out.push({
+        key: `tranche|${p.id}|${t.key}|${t.date}`, kind: 'tranche', date: t.date, daysBefore: p.trancheRemindDays, graceDays: 0,
+        label: `${p.name}: ${t.label}`, amount: t.amount,
+      });
+    }
+  }
+  return out;
 }

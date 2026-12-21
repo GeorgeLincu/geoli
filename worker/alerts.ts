@@ -28,6 +28,7 @@ import {
   logSend, testWaitMs, recordTest, rawEmail, type AlertState, type AlertInstrument,
 } from '../src/lib/invest/alerts';
 import { reinvestReminders } from '../src/lib/invest/calendar';
+import { realEstateReminders } from '../src/lib/invest/leads';
 
 const SETTINGS_KEY = `${P}alerts.json`;
 const STATE_KEY = `${P}alerts-state.json`;
@@ -41,6 +42,8 @@ const TAX_KEY = `${P}tax-rules.json`;
 const SITE = 'https://geoli.eu';
 export const PAGE_PATH = '/vault/invest/oportunitati/';
 const CALENDAR_PATH = '/vault/invest/calendar/';
+const LEADS_PATH = '/vault/invest/lead-uri/';
+const NEW_BUILD_PATH = '/vault/invest/bloc-nou/';
 const MANUAL_HISTORY_MAX = 5;
 const MANUAL_HISTORY_COOLDOWN_MS = 60_000;
 const FETCH_TIMEOUT_MS = 20_000;
@@ -184,6 +187,7 @@ async function alertInputs(env: Env, today: string) {
   return {
     instruments, ips: ipsDipLevels(ips), duDeadline: alertDuDeadline(tax, ips, today).date,
     reinvest: data ? reinvestReminders(data, today) : [],
+    realEstate: data ? realEstateReminders(data, today) : [],
   };
 }
 
@@ -193,10 +197,11 @@ export async function runAlerts(env: Env) {
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
   const state = (await getJson<AlertState>(env, STATE_KEY)) ?? emptyAlertState();
-  const { instruments, ips, duDeadline, reinvest } = await alertInputs(env, today);
+  const { instruments, ips, duDeadline, reinvest, realEstate } = await alertInputs(env, today);
   const plan = planAlerts({
     today, now, settings, state, instruments, ips, duDeadline, pageUrl: SITE + PAGE_PATH,
     reinvest, calendarUrl: SITE + CALENDAR_PATH,
+    realEstate, leadsUrl: SITE + LEADS_PATH, newBuildUrl: SITE + NEW_BUILD_PATH,
   });
   if (!plan.items.length) { await putJson(env, STATE_KEY, plan.state); return { sent: false, reason: 'nothing new' }; }
   const kinds = [...new Set(plan.items.map(i => i.kind))];
