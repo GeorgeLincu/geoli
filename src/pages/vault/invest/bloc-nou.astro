@@ -2,8 +2,8 @@
 import Invest from '../../../layouts/Invest.astro';
 import '../../../styles/invest-portfolio.css';
 import '../../../styles/invest-leads.css';
-import { NEW_BUILD_STATUSES, NEW_BUILD_CATEGORIES } from '../../../lib/invest/types';
-import { NB_STATUS_LABEL, NB_CATEGORY_LABEL } from '../../../lib/invest/leads';
+import { NEW_BUILD_STATUSES, NEW_BUILD_CATEGORIES, TRANCHE_KEYS } from '../../../lib/invest/types';
+import { NB_STATUS_LABEL, NB_CATEGORY_LABEL, TRANCHE_LABEL } from '../../../lib/invest/leads';
 ---
 <Invest title="Bloc nou" active="blocnou">
   <h1 class="inv-h1">Bloc nou: întrebări pentru dezvoltator</h1>
@@ -18,6 +18,12 @@ import { NB_STATUS_LABEL, NB_CATEGORY_LABEL } from '../../../lib/invest/leads';
     <div class="nb-cards" id="nbCards"></div>
     <h3 class="pf-h3">Comparație</h3>
     <div class="pf-scroll"><table class="pf-table" id="nbCompare"></table></div>
+  </section>
+
+  <section class="inv-card" aria-labelledby="nbUpTitle">
+    <h2 id="nbUpTitle" class="inv-h2">Plăți viitoare</h2>
+    <p class="inv-muted" id="nbUpState"></p>
+    <div class="pf-scroll"><table class="pf-table" id="nbUpcoming"></table></div>
   </section>
 
   <section class="inv-card" id="nbEditor" aria-labelledby="nbEditTitle" hidden>
@@ -53,6 +59,22 @@ import { NB_STATUS_LABEL, NB_CATEGORY_LABEL } from '../../../lib/invest/leads';
         <label>Marjă curs dezvoltator (%) <input name="fxMargin" class="pf-input" inputmode="decimal" placeholder="ex. 1,5" autocomplete="off" /></label>
       </fieldset>
       <dl class="nb-calc" id="nbCalc"></dl>
+
+      <fieldset>
+        <legend>Calendarul plăților</legend>
+        <div class="nb-tranches">
+          {TRANCHE_KEYS.map(k => (
+            <div class="nb-trow">
+              <span>{TRANCHE_LABEL[k]}</span>
+              <span class="num" id={`nbAmt_${k}`}>—</span>
+              <input type="date" name={`td_${k}`} class="pf-input" aria-label={`Data: ${TRANCHE_LABEL[k]}`} />
+              <label class="pf-check"><input type="checkbox" name={`tp_${k}`} /> plătită</label>
+            </div>
+          ))}
+        </div>
+        <label class="nb-remind">E-mail cu câte zile înainte <input name="trancheRemindDays" class="pf-input" inputmode="numeric" placeholder="gol = fără e-mail" autocomplete="off" /></label>
+        <p class="ld-wide inv-muted ld-note">Sumele vin din ofertă (cu TVA). E-mailul pleacă o singură dată pentru fiecare tranșă neplătită, prin alertele de pe <a href="/vault/invest/oportunitati/#alerte">Scăderi &amp; alerte</a> (comutatorul general trebuie să fie pornit). Suma apare în e-mail doar dacă acolo ai bifat „include sumele”.</p>
+      </fieldset>
 
       <fieldset>
         <legend>Întrebări</legend>

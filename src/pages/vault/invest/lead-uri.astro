@@ -38,6 +38,15 @@ import { LEAD_STATUS_LABEL, HEATING_LABEL, INSTALL_LABEL, SEISMIC_LABEL, CONDITI
     <div class="pf-scroll"><table class="pf-table ld-table" id="ldTable"></table></div>
   </section>
 
+  <section class="inv-card" aria-labelledby="ldZoneTitle">
+    <div class="pf-row">
+      <h2 id="ldZoneTitle" class="inv-h2">€ / mp pe zone</h2>
+      <label class="pf-check"><input type="checkbox" id="ldZoneActive" /> Doar lead-urile active</label>
+    </div>
+    <p class="inv-muted" id="ldZoneState"></p>
+    <div class="pf-scroll"><table class="pf-table" id="ldZones"></table></div>
+  </section>
+
   <section class="inv-card" id="ldEditor" aria-labelledby="ldEditTitle" hidden>
     <div class="pf-row">
       <h2 id="ldEditTitle" class="inv-h2">Lead nou</h2>
@@ -91,11 +100,36 @@ import { LEAD_STATUS_LABEL, HEATING_LABEL, INSTALL_LABEL, SEISMIC_LABEL, CONDITI
         <label>Preț negociat (€) <input name="negotiatedPriceEur" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
         <label class="ld-wide">Următorul pas <input name="nextAction" class="pf-input" maxlength="300" placeholder="ex. vizionare joi 18:00, sun după-amiază" autocomplete="off" /></label>
         <label>Data <input name="nextActionDate" class="pf-input" type="date" /></label>
+        <label class="pf-check ld-remind"><input type="checkbox" name="nextActionRemind" /> Trimite-mi un e-mail în ziua aceea</label>
+        <p class="ld-wide inv-muted ld-note">E-mailul pleacă prin alertele de pe pagina <a href="/vault/invest/oportunitati/#alerte">Scăderi &amp; alerte</a>, doar dacă acolo e pornit comutatorul general.</p>
       </fieldset>
 
       <fieldset>
         <legend>De întrebat la telefon</legend>
         <div class="ld-checks" id="ldChecks"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>La vizionare</legend>
+        <p class="ld-wide inv-muted" id="ldViewProgress"></p>
+        <div class="ld-checks" id="ldViewing"></div>
+        <div class="ld-logadd ld-viewadd">
+          <input id="ldViewText" class="pf-input" maxlength="300" placeholder="adaugă un punct de verificat" aria-label="Punct nou de verificat" autocomplete="off" />
+          <button type="button" class="inv-btn" id="ldViewAdd">Adaugă</button>
+          <button type="button" class="inv-btn inv-btn--ghost" id="ldViewReset">Lista implicită</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Poze și documente</legend>
+        <div class="ld-wide ld-upload">
+          <label class="inv-btn ld-upload__btn">+ Adaugă poze / PDF
+            <input type="file" id="ldFileInput" class="ld-upload__input" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf" />
+          </label>
+          <span class="inv-muted" id="ldFilesHint" role="status" aria-live="polite"></span>
+        </div>
+        <div class="ld-gallery" id="ldGallery"></div>
+        <p class="ld-wide inv-muted ld-note">Se salvează imediat, privat (nu apar în Fișiere și nu se pot partaja). Nu intră în exportul JSON din „Date și copii”: păstrează originalele și pe telefon. Se șterg odată cu lead-ul.</p>
       </fieldset>
 
       <fieldset>
