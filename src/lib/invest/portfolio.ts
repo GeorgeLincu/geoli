@@ -259,3 +259,25 @@ export function bondLadder(data: InvestData, ledger: Ledger, fx: FxSource, today
   }
   return rows.sort((a, b) => a.maturity.localeCompare(b.maturity));
 }
+
+export interface ExposureRow { key: string; valueEur: number; share: number }
+
+/**
+ * Exposure of the holdings by trading currency or by region (EUR value, share of the total).
+ * Holdings without an EUR value are left out. Sorted by value, largest first.
+ * Note: the trading currency of a fund is not the currency of what it holds (a global ETF quoted in EUR
+ * still holds mostly USD assets); region is the better indicator for that.
+ */
+export function exposureBy(holdings: readonly Pick<Holding, 'currency' | 'region' | 'valueEur'>[], by: 'currency' | 'region'): ExposureRow[] {
+  const m = new Map<string, number>();
+  for (const h of holdings) {
+    const v = h.valueEur;
+    if (v === null || !(v > 0)) continue;
+    const k = by === 'currency' ? h.currency : h.region;
+    m.set(k, (m.get(k) ?? 0) + v);
+  }
+  const total = [...m.values()].reduce((s, v) => s + v, 0);
+  return [...m.entries()]
+    .map(([key, valueEur]) => ({ key, valueEur, share: total ? valueEur / total : 0 }))
+    .sort((a, b) => b.valueEur - a.valueEur || a.key.localeCompare(b.key));
+}
