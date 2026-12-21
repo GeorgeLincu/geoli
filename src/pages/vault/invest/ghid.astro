@@ -16,6 +16,7 @@ const TOC = [
   ['calendar', 'Calendar venituri'],
   ['scaderi', 'Scăderi de la maxim și alerte pe e-mail'],
   ['plan', 'Plan & proiecție'],
+  ['obiective', 'Obiective financiare'],
   ['pensie', 'Pensie & retragere'],
   ['ips', 'IPS (politica de investiții)'],
   ['imobiliare', 'Imobiliare'],
@@ -81,7 +82,8 @@ const TOC = [
         <tr><td><a href="/vault/invest/avere/">Avere netă</a></td><td>Tot ce ai și datorezi, fond de urgență</td></tr>
         <tr><td><a href="/vault/invest/calendar/">Calendar</a></td><td>Dividende, cupoane, scadențe pe luni</td></tr>
         <tr><td><a href="/vault/invest/oportunitati/">Scăderi</a></td><td>Cât e sub maxim fiecare ETF; alertele pe e-mail</td></tr>
-        <tr><td rowspan="7">Planuri</td><td><a href="/vault/invest/plan/">Plan</a></td><td>Proiecție, număr FI, Monte Carlo, scenarii</td></tr>
+        <tr><td rowspan="8">Planuri</td><td><a href="/vault/invest/plan/">Plan</a></td><td>Proiecție, număr FI, Monte Carlo, scenarii</td></tr>
+        <tr><td><a href="/vault/invest/obiective/">Obiective</a></td><td>Sume cu termen (avans, mașină): cât ai, cât pui lunar, ești pe drum bun?</td></tr>
         <tr><td><a href="/vault/invest/pensie/">Pensie</a></td><td>Cum retragi banii la pensie și cât rezistă</td></tr>
         <tr><td><a href="/vault/invest/ips/">IPS</a></td><td>Politica ta de investiții, cu versiuni</td></tr>
         <tr><td><a href="/vault/invest/imobiliare/">Imobiliare</a></td><td>Credit, plăți anticipate, chirie vs cumpărare</td></tr>
@@ -102,6 +104,7 @@ const TOC = [
     <ul>
       <li><b>Cifrele principale</b>: avere netă (și în lei, plus luni de fond de urgență), valoarea portofoliului (fără Pilon 2/3), progresul spre FI, ani până la FI, randamentul de la 1 ianuarie, cea mai mare abatere de la țintă, încasările din următoarele 30 de zile, ultima actualizare a prețurilor.</li>
       <li><b>De verificat</b>: o singură listă de alerte — regulile din IPS (bandă depășită, fond de urgență, contribuție lunară, revizuire), pragurile tale de scădere atinse, prețuri care nu s-au mai actualizat.</li>
+      <li><b>Obiective apropiate</b> (apare doar dacă ai obiective deschise): cele mai apropiate trei, cu progresul, starea și cât trebuie pus pe lună. Un clic pe nume deschide obiectivul.</li>
       <li><b>Test de stres</b>: „Acțiuni −20 %” sau „−40 %” arată pe loc averea netă, portofoliul și progresul FI după o scădere bruscă. În „Scăderi pe fiecare clasă” pui și alte procente (obligațiuni, Pilon 2/3, imobiliare); se țin minte pe dispozitivul acesta. Dacă ai reguli la căderi în IPS, vezi ce ți-ai scris pentru o astfel de scădere.</li>
       <li><b>Ce cumpăr luna asta</b>: împarte contribuția lunară (din IPS, altfel din Plan; o poți schimba) spre ce e sub țintă, fără să vândă nimic, în unități întregi la prețul de azi. Apasă „Recalculează” după ce schimbi suma.</li>
       <li><b>Prețuri și cursuri</b>: „Actualizează acum” (cel mult o dată la 5 minute), prețul fiecărui instrument și un preț manual pe o zi anume.</li>
@@ -195,6 +198,19 @@ const TOC = [
       <li><b>Senzitivitate</b>: ce îți mută cel mai mult vârsta FI. <b>Scenarii</b>: „Salvează ca scenariu” și compari.</li>
       <li><b>Calculatoare rapide</b> (nu salvează nimic): <b>cât trebuie să pui lunar</b> ca să ajungi la o sumă (implicit numărul FI) la o vârstă aleasă; <b>când ajungi la o sumă</b>; <b>cât costă să amâni</b> contribuțiile cu N ani și cât ar trebui să pui apoi ca să recuperezi.</li>
     </ul>
+  </section>
+
+  <section class="inv-card gd" id="obiective">
+    <h2 class="inv-h2">Obiective financiare</h2>
+    <p>Pentru bani strânși cu un termen: avansul unui apartament, o mașină, un fond pentru renovare. Pagina <a href="/vault/invest/obiective/">Obiective</a> (meniul Planuri, sau linkul de sus din Plan).</p>
+    <ol>
+      <li>Apasă <b>„+ Obiectiv nou”</b>, scrie numele, <b>termenul</b> și prioritatea.</li>
+      <li><b>Suma țintă</b>: o scrii tu, sau alegi <b>„Un proiect din Bloc nou”</b> (ținta = banii plătiți înainte de predare sau avansul total țintă al proiectului) ori <b>„Un apartament din Lead-uri”</b> și scrii procentul de avans (ex. 15 → 15 % din prețul negociat, altfel din cel cerut). Ținta legată se schimbă singură când schimbi prețul acolo.</li>
+      <li><b>Banii alocați</b>: la fiecare sursă (tot portofoliul, un cont, un instrument, un activ din Avere netă) scrii ce procent e pentru acest obiectiv. 100 = toată suma, gol = nimic. Nu se mută niciun ban; e doar socoteala ta.</li>
+      <li><b>Pun deoparte pe lună</b> (opțional) și <b>randamentul propriu</b> (opțional; pentru bani ținuți în depozit scrie dobânda, gol = randamentul din Plan plus inflația din Plan).</li>
+      <li><b>Salvează</b>. Cardul arată: cât ai acum, ținta, <b>necesarul pe lună</b> ca să ajungi la timp, ce sumă estimată ai la termen și un grafic cu evoluția față de țintă. Starea: <i>Pe drum bun</i>, <i>Rămâi în urmă</i>, <i>Atins</i>, <i>Termen depășit</i>.</li>
+    </ol>
+    <p>Tabelul <b>„Cum sunt împărțiți banii”</b> te avertizează când aceeași sursă e alocată peste 100 % sau când „Tot portofoliul” se suprapune cu un cont din portofoliu. Când ai atins obiectivul, bifează <b>„Obiectiv încheiat”</b>: rămâne în listă, dar dispare de pe Panou și nu mai ocupă bani în tabel.</p>
   </section>
 
   <section class="inv-card gd" id="pensie">

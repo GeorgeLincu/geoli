@@ -229,6 +229,8 @@ export interface InvestData {
   propertyLeads?: PropertyLead[];
   /** New-build projects and the developer questions (/vault/invest/bloc-nou/) */
   newBuilds?: NewBuildDoc;
+  /** Financial goals (/vault/invest/obiective/): target, date and the money assigned to each */
+  goals?: FinancialGoal[];
 }
 
 /** Expected dividends of one instrument, entered by George ('manual') or copied from last year's payments ('lastYear'). */
@@ -717,4 +719,39 @@ export interface NewBuildDoc {
   customQuestions?: NewBuildQuestion[];
   /** Built-in question ids George hid */
   hiddenQuestions?: string[];
+}
+
+// ─── Financial goals (/vault/invest/obiective/) ───
+
+export type GoalPriority = 'high' | 'medium' | 'low';
+export const GOAL_PRIORITIES: readonly GoalPriority[] = ['high', 'medium', 'low'];
+
+/**
+ * Money assigned to a goal: a share (0–1) of one source's current EUR value.
+ * key = 'portfolio' (whole investment portfolio, without Pillar 2/3), 'acc:<accountId>', 'asset:<netWorth asset id>'
+ * or 'inst:<instrumentId>' (that instrument in every account).
+ */
+export interface GoalSource { key: string; share: number }
+
+/** Target taken from another page instead of typed: a new-build project or an apartment lead. */
+export type GoalLink =
+  | { kind: 'newBuild'; id: string; basis: 'beforeHandover' | 'down' }
+  | { kind: 'lead'; id: string; /** Share of the lead's price (negotiated, else asking), e.g. 0.15 */ pct: number };
+
+export interface FinancialGoal {
+  id: string;
+  name: string;
+  /** EUR in the money of the target date; ignored when `link` gives a target */
+  targetEur?: number;
+  targetDate: string;
+  priority: GoalPriority;
+  sources: GoalSource[];
+  link?: GoalLink;
+  /** Own expected yearly NOMINAL return of the money for this goal (decimal); missing = the plan's return + inflation */
+  ret?: number;
+  /** What George plans to put toward it every month, EUR */
+  monthly?: number;
+  done?: boolean;
+  notes?: string;
+  createdAt: string;
 }

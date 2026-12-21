@@ -4,6 +4,7 @@ import {
   SCHEMA_VERSION, ACCOUNT_TYPES, CURRENCIES, TX_TYPES, DOC_NAMES, IMPORT_FIELDS,
   NET_WORTH_ASSET_CATEGORIES, LIABILITY_KINDS,
   type DocName,
+  GOAL_PRIORITIES,
   LEAD_STATUSES, INSTALL_STATES, HEATING_KINDS, SEISMIC_STATES, PROPERTY_CONDITIONS, NEW_BUILD_CATEGORIES, NEW_BUILD_STATUSES,
 } from './types';
 
@@ -247,6 +248,23 @@ const newBuilds = record({
   hiddenQuestions: [list(id, 200), false],
 });
 
+const goalLink: Check = (v, p, e) => {
+  if (!isObj(v)) { e.push(`${p}: object expected`); return; }
+  if (v.kind === 'newBuild') record({ kind: [str(16), true], id: [id, true], basis: [oneOf(['beforeHandover', 'down']), true] })(v, p, e);
+  else if (v.kind === 'lead') record({ kind: [str(16), true], id: [id, true], pct: [range(0, 1), true] })(v, p, e);
+  else e.push(`${p}.kind: one of newBuild, lead`);
+};
+const goalSourceKey: Check = (v, p, e) => {
+  if (typeof v !== 'string' || !/^(portfolio|(acc|asset|inst):.{1,64})$/.test(v)) e.push(`${p}: portfolio, acc:<id>, asset:<id> or inst:<id> expected`);
+};
+const goal = record({
+  id: [id, true], name: [str(160), true], targetEur: [range(0, 1e10), false], targetDate: [date, true],
+  priority: [oneOf(GOAL_PRIORITIES), true],
+  sources: [list(record({ key: [goalSourceKey, true], share: [range(0, 1), true] }), 100), true],
+  link: [goalLink, false], ret: [range(-0.5, 1), false], monthly: [range(0, 1e8), false],
+  done: [bool, false], notes: [str(5000), false], createdAt: [date, true],
+});
+
 const data = record({
   version: [versionCheck, true], settings: [settings, true], accounts: [list(account, 500), true],
   instruments: [list(instrument, 2000), true], transactions: [list(transaction), true],
@@ -259,6 +277,7 @@ const data = record({
   realEstate: [realEstate, false],
   propertyLeads: [list(propertyLead, 1000), false],
   newBuilds: [newBuilds, false],
+  goals: [list(goal, 200), false],
   journal: [list(record({
     id: [id, true], date: [date, true], title: [str(200), true], text: [str(10_000), true],
     txIds: [list(id, 50), false], instrumentId: [id, false], review: [str(10_000), false], reviewedOn: [date, false],
