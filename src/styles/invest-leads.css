@@ -68,3 +68,42 @@
   .inv-top, .inv-nav, .inv-menu, .ld-toolbar, .ld-actions, .nb-filter, .nb-q__btns, #nbTplCard { display: none !important; }
 }
 .ld-flagtag { margin-left: 0.4rem; font-size: 0.8rem; }
+
+/* ─── Lead extras: reminder, viewing checklist, files, € / m² per zone ─── */
+.ld-form label.ld-remind { display: flex; align-items: center; gap: 0.4rem; align-self: end; color: var(--text); }
+.ld-note { margin: 0; font-size: 0.8rem; }
+.ld-note a { color: var(--accent-text); text-decoration: underline; }
+.ld-vrow { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: start; }
+.ld-viewadd { grid-template-columns: 1fr auto auto; }
+@media (max-width: 560px) { .ld-viewadd { grid-template-columns: 1fr 1fr; } .ld-viewadd input { grid-column: 1 / -1; } }
+.ld-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.ld-form label.ld-upload__btn { display: inline-flex; color: var(--text); font-size: 0.9rem; cursor: pointer; position: relative; }
+.ld-upload__btn:focus-within { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.ld-upload__input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.ld-upload__input:disabled { cursor: not-allowed; }
+.ld-upload__btn:has(.ld-upload__input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.ld-gallery { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.6rem; }
+.ld-gallery:empty { display: none; }
+.ld-file { position: relative; margin: 0; display: grid; gap: 0.25rem; min-width: 0; }
+.ld-file a { display: block; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--border); }
+.ld-file a:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.ld-file img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ld-file__icon { display: grid; place-items: center; height: 100%; font-weight: 700; font-size: 1.2rem; color: var(--text-muted); letter-spacing: 0.05em; }
+.ld-file figcaption { display: grid; font-size: 0.78rem; min-width: 0; }
+.ld-file figcaption span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ld-file figcaption small { color: var(--text-muted); }
+.ld-file__del {
+  position: absolute; top: 0.3rem; right: 0.3rem; width: 1.9rem; height: 1.9rem; border-radius: 999px; border: 1px solid var(--border-h);
+  background: var(--inv-panel); color: var(--text); font: inherit; cursor: pointer; line-height: 1;
+}
+.ld-file__del:hover, .ld-file__del:focus-visible { border-color: var(--err-text); color: var(--err-text); }
+
+/* ─── Bloc nou: payment calendar ─── */
+.nb-tranches { grid-column: 1 / -1; display: grid; gap: 0.5rem; }
+.nb-trow { display: grid; grid-template-columns: minmax(9rem, 1.2fr) minmax(7rem, 1fr) 10rem auto; gap: 0.5rem 0.8rem; align-items: center; padding: 0.35rem 0; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+.nb-trow .num { font-variant-numeric: tabular-nums; text-align: right; }
+.nb-trow .pf-check { white-space: nowrap; }
+@media (max-width: 560px) { .nb-trow { grid-template-columns: 1fr 1fr; } }
+.nb-due { color: var(--warn-text); font-weight: 600; }
+.nb-paid { opacity: 0.6; }
+.ld-form label.nb-remind { align-self: end; }

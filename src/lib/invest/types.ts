@@ -663,6 +663,10 @@ export interface PropertyLead {
   rating?: number;
   nextAction?: string;
   nextActionDate?: string;
+  /** E-mail on the day of `nextActionDate` through the alerts cron (needs the alerts master switch) */
+  nextActionRemind?: boolean;
+  /** Viewing checklist; absent = the built-in list (VIEWING_CHECKS), unticked. Copied here once George ticks or edits it */
+  viewing?: ViewingCheck[];
   /** Phone checklist: question id → answered */
   checks?: Record<string, boolean>;
   /** Call / visit log */
@@ -672,7 +676,14 @@ export interface PropertyLead {
   scenarioId?: string;
 }
 
-export type NewBuildCategory = 'jurist' | 'structurist' | 'arhitect' | 'bancar' | 'altele';
+/** One item of a lead's viewing checklist */
+export interface ViewingCheck { id: string; text: string; done?: boolean }
+
+/** Payment tranches of a new-build offer: the three percentages plus the rest at handover */
+export type TrancheKey = 'reservation' | 'preContract' | 'intermediate' | 'handover';
+export const TRANCHE_KEYS: readonly TrancheKey[] = ['reservation', 'preContract', 'intermediate', 'handover'];
+
+export type NewBuildCategory ='jurist' | 'structurist' | 'arhitect' | 'bancar' | 'altele';
 export const NEW_BUILD_CATEGORIES: readonly NewBuildCategory[] = ['jurist', 'structurist', 'arhitect', 'bancar', 'altele'];
 export type NewBuildProjectStatus = 'de_vizitat' | 'programat' | 'analiza' | 'oferta' | 'rezervat' | 'respins';
 export const NEW_BUILD_STATUSES: readonly NewBuildProjectStatus[] = ['de_vizitat', 'programat', 'analiza', 'oferta', 'rezervat', 'respins'];
@@ -706,6 +717,12 @@ export interface NewBuildProject {
   intermediate?: number;
   /** Developer's FX margin on RON payments (decimal) */
   fxMargin?: number;
+  /** Due date of each tranche (YYYY-MM-DD) */
+  trancheDates?: Partial<Record<TrancheKey, string>>;
+  /** Tranches already paid */
+  tranchesPaid?: Partial<Record<TrancheKey, boolean>>;
+  /** E-mail N days before each unpaid dated tranche (alerts cron); absent = no e-mail */
+  trancheRemindDays?: number;
   answers: Record<string, NewBuildAnswer>;
   /** Documents received: doc id → true */
   docs?: Record<string, boolean>;
