@@ -9,6 +9,7 @@ import {
   ASSET_CLASSES, DEFAULTS, DEFAULT_ASSUMPTIONS, inputsFromSettings, summarize, project, sensitivity,
   portfolioStats, SENSITIVITY_STEPS, type PlanInputs, type RequiredKey, type SensitivityKey, type Weights,
 } from '../../lib/invest/projection';
+import { updatePlanCalc } from './plan-calc';
 import { portfolioHistory, parseHistoryCsv, type McInputs, type McResult } from '../../lib/invest/montecarlo';
 import type { McRequest, McResponse } from './mc.worker';
 
@@ -183,6 +184,7 @@ function bindClassTable() {
 function renderResults() {
   const res = inputsFromSettings(settings, targets, YEAR, ledgerCapital());
   inputs = res.inputs;
+  updatePlanCalc(inputs);
   weights = res.weights;
   $('emptyState').hidden = !!inputs;
   $('results').hidden = !inputs;

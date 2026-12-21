@@ -114,7 +114,7 @@ const TOC = [
     <dl class="gd-dl">
       <dt>Poziții</dt><dd>Cantitate, cost mediu ponderat, preț, valoare în EUR și RON, câștig nerealizat. Lângă preț: <b>piață</b> (preț automat sau corectat), <b>nominal</b> (titluri de stat), <b>cost</b> (nu există preț).</dd>
       <dt>Tranzacții</dt><dd>Adaugi / editezi / ștergi. Tipuri: cumpărare, vânzare, dividend, dobândă, comision, depunere, retragere, transfer. Butoane „Exportă CSV” și „Importă CSV”. <b>Modificare în masă</b>: filtrezi după cont și/sau instrument, „Selectează toate afișate” (sau bifezi rânduri), apoi „Schimbă moneda”, „Mută în cont” sau „Șterge”. La schimbarea monedei îți propune să schimbi și moneda instrumentului; sumele rămân aceleași. Și când schimbi moneda unui instrument (Editează), îți propune să schimbi și tranzacțiile lui.</dd>
-      <dt>Alocare</dt><dd>Graficul clasă → regiune → instrument, actual vs țintă cu benzi, <b>Rebalansare prin contribuții</b> (scrii suma, „Calculează”) și <b>Ținta ta de alocare</b>.</dd>
+      <dt>Alocare</dt><dd>Graficul clasă → regiune → instrument, actual vs țintă cu benzi, <b>Rebalansare prin contribuții</b> (scrii suma, „Calculează”), <b>Rebalansare completă</b> (ce vinzi și ce cumperi ca să ajungi exact la țintă, eventual cu bani noi, plus câștigul realizat și impozitul + CASS estimate pentru vânzări) și <b>Ținta ta de alocare</b>.</dd>
       <dt>Titluri de stat</dt><dd>Scadențele pe ani, apoi <b>Datele titlurilor</b>: un tabel cu toate titlurile, unde completezi moneda, scadența, cuponul (% pe an), valoarea nominală pe unitate și câte plăți de cupon sunt pe an. „Completează din ticker” citește luna scadenței și moneda din simbol (R3202AE = februarie 2032, EUR; fără „E” = RON); ziua exactă, cuponul și nominalul le iei din prospect. „Salvează datele titlurilor”. Dedesubt: <b>Încasări viitoare pe ani</b> (cupoane și sume de la scadență, grafic în lei la cursul de azi) și <b>Următoarele 12 luni</b>. Pe luni le vezi și în Calendar. Tot aici: <b>Vinde anticipat</b> (pe rândul titlului: unități, suma încasată, comision → se înregistrează ca vânzare), <b>Cupoane deja încasate</b> (calculate din datele titlului; „Înregistrează cupoanele lipsă” le adaugă ca Dobândă, neimpozabile) și, dacă un titlu are altă clasă decât „Titluri de stat”, butonul care o corectează (altfel intră greșit la alocare și taxe).</dd>
       <dt>Pilon 2/3</dt><dd>Valori introduse de tine din când în când (din extrasul fondului).</dd>
       <dt>Conturi &amp; instrumente</dt><dd>Lista conturilor și a instrumentelor; aici setezi sursa de preț și TER-ul.</dd>
@@ -193,6 +193,7 @@ const TOC = [
       <li><b>Rezultat</b>: numărul FI (cheltuieli ÷ SWR), Coast FI, ani până la FI; proiecția în „Bani de azi” sau „Nominal”.</li>
       <li><b>Monte Carlo</b>: probabilitatea de succes și intervalul p10–p90; „Altă sămânță” rulează alte scenarii aleatoare. Modul „bootstrap” folosește randamente istorice pe care le lipești tu.</li>
       <li><b>Senzitivitate</b>: ce îți mută cel mai mult vârsta FI. <b>Scenarii</b>: „Salvează ca scenariu” și compari.</li>
+      <li><b>Calculatoare rapide</b> (nu salvează nimic): <b>cât trebuie să pui lunar</b> ca să ajungi la o sumă (implicit numărul FI) la o vârstă aleasă; <b>când ajungi la o sumă</b>; <b>cât costă să amâni</b> contribuțiile cu N ani și cât ar trebui să pui apoi ca să recuperezi.</li>
     </ul>
   </section>
 
@@ -203,6 +204,7 @@ const TOC = [
       <li><b>Alte venituri la pensie</b>: Pilon 2, Pilon 3, pensia de stat, altele — sume nete, de la ce vârstă.</li>
       <li><b>Glidepath / bond tent</b>: alocarea pe vârste („Adaugă punct”).</li>
       <li>Rezultat: soldul în pensie (p10/p50/p90), venitul pe an în banii de azi și după taxe, probabilitatea să rămâi fără bani, moștenirea mediană.</li>
+      <li><b>Proiecție Pilon II / Pilon III</b>: pornind de la ultimul sold din Portofoliu → Pilon 2/3, contribuția lunară, randamentul și comisionul, vezi cât ar ajunge fiecare la pensionare și ce plată pe an ar permite pe N ani. „Folosește în Alte venituri” adaugă rândul (apoi „Salvează”). Pensia de stat o pui tot la „Alte venituri”.</li>
     </ul>
   </section>
 
@@ -279,7 +281,7 @@ const TOC = [
 
   <section class="inv-card gd" id="costuri">
     <h2 class="inv-h2">Costuri</h2>
-    <p>Comisioanele la broker pe ani, TER-ul fiecărui fond pe care îl deții (îl scrii o dată, „Salvează TER-urile”), costul total pe an și cât valorează portofoliul cu și fără aceste costuri peste N ani.</p>
+    <p>Comisioanele la broker pe ani, TER-ul fiecărui fond pe care îl deții (îl scrii o dată, „Salvează TER-urile”), costul total pe an și cât valorează portofoliul cu și fără aceste costuri peste N ani. <b>Compară două fonduri</b>: aceiași bani în fondul A și B (TER, custodie, comision la cumpărare procentual sau fix) → valoarea fiecăruia după N ani, diferența și cât iau costurile.</p>
   </section>
 
   <section class="inv-card gd" id="simulare">

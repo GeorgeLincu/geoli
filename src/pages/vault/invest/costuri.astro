@@ -1,6 +1,7 @@
 ---
 import Invest from '../../../layouts/Invest.astro';
 import '../../../styles/invest-reports.css';
+import '../../../styles/invest-calc.css';
 ---
 <Invest title="Costuri" active="costuri">
   <div class="rp-head">
@@ -59,8 +60,39 @@ import '../../../styles/invest-reports.css';
       <div class="inv-chart" id="coChart" role="img" aria-label="Valoarea portofoliului pe ani, cu și fără costurile anuale"></div>
     </section>
   </div>
+
+  <section class="inv-card" aria-labelledby="fcTitle">
+    <h2 id="fcTitle" class="inv-h2">Compară două fonduri</h2>
+    <p class="inv-muted">Aceiași bani în două ETF-uri sau fonduri cu costuri diferite. TER-ul și comisioanele le iei din fișa fondului și de la broker. Gol = valoarea gri din câmp.</p>
+    <form class="calc-form" id="fcForm" novalidate>
+      <label>Suma de pornire (€) <input name="start" inputmode="decimal" placeholder="10000" autocomplete="off" /></label>
+      <label>Contribuție lunară (€) <input name="monthly" inputmode="decimal" placeholder="300" autocomplete="off" /></label>
+      <label>Ani <input name="years" inputmode="numeric" placeholder="20" autocomplete="off" /></label>
+      <label>Randament real înainte de costuri (%) <input name="ret" inputmode="decimal" placeholder="5" autocomplete="off" /></label>
+      <fieldset>
+        <legend>Fondul A</legend>
+        <label>Nume <input name="aName" maxlength="60" placeholder="Fondul A" autocomplete="off" /></label>
+        <label>TER (% pe an) <input name="aTer" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+        <label>Custodie / platformă (% pe an) <input name="aCustody" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+        <label>Comision la cumpărare (%) <input name="aFeePct" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+        <label>Comision fix pe cumpărare (€) <input name="aFeeFixed" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+      </fieldset>
+      <fieldset>
+        <legend>Fondul B</legend>
+        <label>Nume <input name="bName" maxlength="60" placeholder="Fondul B" autocomplete="off" /></label>
+        <label>TER (% pe an) <input name="bTer" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+        <label>Custodie / platformă (% pe an) <input name="bCustody" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+        <label>Comision la cumpărare (%) <input name="bFeePct" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+        <label>Comision fix pe cumpărare (€) <input name="bFeeFixed" inputmode="decimal" placeholder="0" autocomplete="off" /></label>
+      </fieldset>
+    </form>
+    <dl class="calc-stats" id="fcStats"></dl>
+    <p class="inv-muted calc-note" id="fcOut"></p>
+    <div class="inv-chart" id="fcChart" role="img" aria-label="Valoarea în timp în fondul A față de fondul B"></div>
+  </section>
 </Invest>
 
 <script>
   import '../../../scripts/invest/costs';
+  import '../../../scripts/invest/fund-compare';
 </script>

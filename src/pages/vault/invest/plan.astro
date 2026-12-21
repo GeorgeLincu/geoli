@@ -1,5 +1,6 @@
 ---
 import Invest from '../../../layouts/Invest.astro';
+import '../../../styles/invest-calc.css';
 
 // Slider + number pairs. `pct` = shown in %, stored as a decimal. `def` = a labelled placeholder default.
 // The ids must match FIELDS in src/scripts/invest/plan.ts.
@@ -158,6 +159,33 @@ const CLASSES = [
     </div>
     <p class="inv-muted" id="histState"></p>
   </details>
+
+  <section class="inv-card" aria-labelledby="calcTitle" id="calcBox" hidden>
+    <h2 id="calcTitle" class="inv-h2">Calculatoare rapide</h2>
+    <p class="inv-muted">Pornesc de la datele planului (capital, contribuție, randament, toate în bani de azi). Ce scrii aici nu se salvează. Calcul informativ, nu recomandare.</p>
+    <div class="calc-grid">
+      <div class="calc-card">
+        <h3 class="pf-h3">Cât trebuie să pun lunar?</h3>
+        <label>Suma țintă (€) <input id="cTarget" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
+        <label>…până la vârsta <input id="cAge" class="pf-input" inputmode="numeric" autocomplete="off" /></label>
+        <p class="calc-out" id="rNeed">—</p>
+        <p class="inv-muted calc-note" id="rNeedNote"></p>
+      </div>
+      <div class="calc-card">
+        <h3 class="pf-h3">Când ajung la o sumă?</h3>
+        <label>Suma (€) <input id="cAmount" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
+        <p class="calc-out" id="rWhen">—</p>
+        <p class="inv-muted calc-note" id="rWhenNote"></p>
+      </div>
+      <div class="calc-card">
+        <h3 class="pf-h3">Cât costă să amân?</h3>
+        <label>Încep contribuțiile peste (ani) <input id="cDelay" class="pf-input" inputmode="numeric" autocomplete="off" /></label>
+        <p class="calc-out" id="rDelay">—</p>
+        <p class="inv-muted calc-note" id="rDelayNote"></p>
+      </div>
+    </div>
+    <p class="inv-muted calc-note">Gol = valoarea din plan (numărul FI, vârsta de pensionare, 5 ani).</p>
+  </section>
 
   <section class="inv-card" aria-labelledby="sensTitle">
     <h2 id="sensTitle" class="inv-h2">Senzitivitate: ce îți mută cel mai mult vârsta FI</h2>
