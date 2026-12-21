@@ -314,6 +314,21 @@ Where did the gain come from, and which account/position did well?
   under the positions; dotted „Doar X” series + `#benchNote` under the chart (prompt to pick one in Rapoarte when none is set).
 - Tested locally on 2026-12-21 with invented data (owner 200; another e-mail → 404 on page and API; 375 px; dark; no console errors).
 
+## Istoric modificări și anulare (val 3, punctul 9)
+On Date și copii (`#istoric`), for data.json, tax-rules.json and ips.json (buttons above the list).
+- **Logic** `src/lib/invest/history.ts` (tested in `history.test.ts`, invented data): `diffDocs(doc, before, after)` compares lists by
+  id (transactions, accounts, instruments, targets, scenarios, manual prices/FX, pension values, import presets, calendar lists, net-worth
+  assets/debts, journal, real-estate scenarios, leads, new-build projects/questions, goals; tax years by year; IPS versions by date),
+  everything else field by field per top-level key (settings, draft…). Reordering is not a change. Returns groups with item and field
+  changes (old → new; ids shown by name; capped at 100 items / 30 fields) and a one-line Romanian summary.
+- **API** `GET /vault/api/invest/backup/history?doc=&offset=&limit=` (`worker/backup.ts`, owner-only like the rest): one page of kept
+  copies (`backups/<doc>/`, newest first), each compared with the copy before it, so only page + 1 copies are read. Offset 0 also
+  returns the current ETag, `unrecorded` (current ≠ newest copy) and `undo`: the newest copy that differs from the current document.
+- **Undo** = the existing restore (`POST …/backup/restore {backup, ifMatch}`): restore point first; `ifMatch` makes it refuse (412) if the
+  document was saved after the page loaded. Restoring a document now also writes a kept copy (`customMetadata.by = "restore"`, badge
+  „restaurare”), so a restore shows in the history and can itself be undone. „Restaurează această versiune” opens the usual preview.
+- UI `src/scripts/invest/history.ts`, styles `src/styles/invest-history.css`; talks to `backup.ts` via `bk:preview` / `bk:changed` events.
+
 ## Imobiliare
 Page `/vault/invest/imobiliare/` (nav Planuri): `src/pages/vault/invest/imobiliare.astro`, `src/scripts/invest/realestate.ts` (state, editor,
 legal rules, net-worth link) and `realestate-view.ts` (results, charts, table, comparison), CSS `src/styles/invest-realestate.css`.
