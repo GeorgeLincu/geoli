@@ -5,10 +5,10 @@ import { toast } from './common';
 import { h, todayIso, fmtDate } from './dom';
 import { validateDoc } from '../../lib/invest/validate';
 import type { InvestData, NewBuildDoc, NewBuildProject, NewBuildQuestion, NewBuildCategory, NewBuildProjectStatus } from '../../lib/invest/types';
-import { NEW_BUILD_CATEGORIES } from '../../lib/invest/types';
+import { NEW_BUILD_CATEGORIES, TRANCHE_KEYS } from '../../lib/invest/types';
 import {
   NEW_BUILD_QUESTIONS, NEW_BUILD_DOCS, NB_CATEGORY_LABEL, NB_STATUS_LABEL,
-  activeQuestions, projectProgress, newBuildCalc, projectReport,
+  activeQuestions, projectProgress, newBuildCalc, projectReport, newBuildTranches, upcomingTranches,
 } from '../../lib/invest/leads';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -95,10 +95,32 @@ function renderList() {
     ['Semnale 🚩', p => String(projectProgress(p, qs).flags)],
     ['Documente primite', p => { const x = projectProgress(p, qs); return `${x.docs}/${x.docsTotal}`; }],
   ];
+  renderUpcoming();
   $('nbCompare').replaceChildren(
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, ''), ...projects.map(p => h('th', { scope: 'col', class: 'num' }, p.name)))),
     h('tbody', {}, ...(projects.length ? rows.map(([label, f]) => h('tr', {}, h('th', { scope: 'row' }, label), ...projects.map(p => h('td', { class: 'num' }, f(p)))))
       : [h('tr', { class: 'pf-empty' }, h('td', {}, 'Adaugă cel puțin un proiect.'))])),
+  );
+}
+
+/** Unpaid dated tranches of every project still in play. */
+function renderUpcoming() {
+  const up = upcomingTranches(doc().projects, todayIso());
+  $('nbUpState').textContent = up.length
+    ? 'Tranșele neplătite cu dată, din toate proiectele (fără cele respinse). Bifează „plătită” în fișa proiectului.'
+    : 'Nicio plată programată. Pune datele tranșelor în fișa proiectului, la „Calendarul plăților”.';
+  const when = (d: number) => (d === 0 ? 'azi' : d > 0 ? `peste ${d} ${d === 1 ? 'zi' : 'zile'}` : `restantă de ${-d} ${d === -1 ? 'zi' : 'zile'}`);
+  $('nbUpcoming').replaceChildren(
+    h('thead', {}, h('tr', {}, ...['Data', 'Proiect', 'Tranșă', 'Sumă cu TVA', 'Când'].map((c, i) => h('th', { scope: 'col', class: i >= 3 ? 'num' : undefined }, c)))),
+    h('tbody', {}, ...(up.length ? up.map(t => {
+      const btn = h('button', { type: 'button', class: 'inv-btn inv-btn--ghost' }, t.projectName);
+      btn.addEventListener('click', () => { const p = doc().projects.find(x => x.id === t.projectId); if (p) open(p); });
+      return h('tr', {},
+        h('td', {}, fmtDate(t.date!)), h('td', {}, btn), h('td', {}, t.label),
+        h('td', { class: 'num' }, eur(t.amount)),
+        h('td', { class: `num${t.daysLeft <= 7 ? ' nb-due' : ''}` }, when(t.daysLeft)),
+      );
+    }) : [h('tr', { class: 'pf-empty' }, h('td', { colspan: '5' }, '—'))])),
   );
 }
 
@@ -122,6 +144,11 @@ function fill(p: NewBuildProject) {
   for (const k of TEXT) field(k).value = (p[k] as string | undefined) ?? '';
   for (const k of NUM) field(k).value = show(p[k]);
   for (const k of PCT) field(k).value = p[k] !== undefined ? show(p[k]! * 100) : '';
+  for (const k of TRANCHE_KEYS) {
+    field(`td_${k}`).value = p.trancheDates?.[k] ?? '';
+    (field(`tp_${k}`) as HTMLInputElement).checked = !!p.tranchesPaid?.[k];
+  }
+  field('trancheRemindDays').value = p.trancheRemindDays !== undefined ? String(p.trancheRemindDays) : '';
 }
 
 function readInto(p: NewBuildProject) {
@@ -134,6 +161,17 @@ function readInto(p: NewBuildProject) {
   }
   for (const k of NUM) { const v = parseNum(field(k).value); if (v !== undefined) rec[k] = v; else delete rec[k]; }
   for (const k of PCT) { const v = parseNum(field(k).value); if (v !== undefined && v <= 100) rec[k] = v / 100; else delete rec[k]; }
+  const dates: NonNullable<NewBuildProject['trancheDates']> = {};
+  const paid: NonNullable<NewBuildProject['tranchesPaid']> = {};
+  for (const k of TRANCHE_KEYS) {
+    const d = field(`td_${k}`).value;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) dates[k] = d;
+    if ((field(`tp_${k}`) as HTMLInputElement).checked) paid[k] = true;
+  }
+  if (Object.keys(dates).length) p.trancheDates = dates; else delete p.trancheDates;
+  if (Object.keys(paid).length) p.tranchesPaid = paid; else delete p.tranchesPaid;
+  const days = parseNum(field('trancheRemindDays').value);
+  if (days !== undefined && days <= 90) p.trancheRemindDays = Math.round(days); else delete p.trancheRemindDays;
 }
 
 function renderCalc() {
@@ -153,6 +191,12 @@ function renderCalc() {
     item('Pierdere din marja de curs', eur(c.fxLoss), (c.fxLoss ?? 0) > 0),
     ...(c.tranchesTooHigh ? [item('Atenție', 'Tranșele depășesc avansul total țintă', true)] : []),
   );
+  const tranches = newBuildTranches(current);
+  for (const k of TRANCHE_KEYS) {
+    const t = tranches.find(x => x.key === k);
+    $(`nbAmt_${k}`).textContent = t ? `${eur(t.amount)}${t.pct !== null ? ` (${NF1.format(t.pct * 100)}%)` : ''}` : '—';
+    $(`nbAmt_${k}`).closest('.nb-trow')?.classList.toggle('nb-paid', !!current.tranchesPaid?.[k]);
+  }
 }
 
 function renderQuestions() {

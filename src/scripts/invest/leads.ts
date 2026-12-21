@@ -4,6 +4,7 @@ import { loadDoc, saveDoc, type Loaded } from './api';
 import { toast } from './common';
 import { h, todayIso, fmtDate } from './dom';
 import { validateDoc } from '../../lib/invest/validate';
+import { showFiles, wireFiles, deleteAllFiles, renderViewing, wireViewing, renderZones } from './lead-extras';
 import type { PropertyLead, LeadStatus, PropertyScenario, InvestData } from '../../lib/invest/types';
 import {
   LEAD_STATUS_LABEL, CLOSED_LEAD_STATUSES, LEAD_PHONE_CHECKS, pricePerSqm, discountPct, effectivePrice,
@@ -54,6 +55,7 @@ function renderStats() {
 
 function renderList() {
   renderStats();
+  renderZones(leads());
   const q = $<HTMLInputElement>('ldSearch').value;
   const st = $<HTMLSelectElement>('ldStatus').value;
   const sort = $<HTMLSelectElement>('ldSort').value as LeadSort;
@@ -113,6 +115,7 @@ function fillForm(l: PropertyLead) {
   for (const k of TEXT_FIELDS) field(k).value = (l[k] as string | undefined) ?? '';
   for (const k of NUM_FIELDS) field(k).value = l[k] !== undefined ? String(l[k]).replace('.', ',') : '';
   for (const k of BOOL_FIELDS) field(k).value = l[k] === undefined ? '' : String(l[k]);
+  (field('nextActionRemind') as HTMLInputElement).checked = !!l.nextActionRemind;
   if (!l.status) field('status').value = 'nou';
   renderChecks(l);
   renderLog(l);
@@ -137,6 +140,7 @@ function readForm(): PropertyLead | null {
     const v = field(k).value;
     if (v) l[k] = v === 'true'; else delete l[k];
   }
+  if ((field('nextActionRemind') as HTMLInputElement).checked) l.nextActionRemind = true; else delete l.nextActionRemind;
   return l;
 }
 
@@ -200,8 +204,10 @@ function markDirty() {
 function openEditor(l: PropertyLead | null) {
   if (dirty && !confirm('Ai modificări nesalvate la lead-ul deschis. Le renunți?')) return;
   const t = todayIso();
-  current = l ? structuredClone(l) : { id: newId(), title: '', status: 'nou', createdAt: t, updatedAt: t };
+  current = l ? structuredClone(l) : { id: newId(), title: '', status: 'nou', createdAt: t, updatedAt: t, nextActionRemind: true };
   fillForm(current);
+  renderViewing();
+  void showFiles(l ? l.id : null);
   dirty = false;
   $('ldDirty').textContent = l ? `Adăugat ${fmtDate(current.createdAt)} · actualizat ${fmtDate(current.updatedAt)}` : '';
   $('ldEditTitle').textContent = l ? l.title : 'Lead nou';
@@ -237,6 +243,7 @@ async function submit(ev: SubmitEvent) {
     $('ldEditTitle').textContent = l.title;
     $('ldDelete').hidden = false;
     $('ldAnalyze').hidden = false;
+    if (isNew) void showFiles(l.id);
     renderList();
   }
 }
@@ -245,6 +252,7 @@ async function remove() {
   if (!current || !confirm(`Ștergi lead-ul „${current.title}”?`)) return;
   const id = current.id;
   if (await save(d => { d.propertyLeads = (d.propertyLeads ?? []).filter(x => x.id !== id); }, 'Lead-ul a fost șters.')) {
+    void deleteAllFiles(id);
     dirty = false;
     closeEditor();
     renderList();
@@ -293,14 +301,18 @@ function wire() {
   $('ldNew').addEventListener('click', () => openEditor(null));
   $('ldCsv').addEventListener('click', downloadCsv);
   form.addEventListener('submit', e => { void submit(e as SubmitEvent); });
-  form.addEventListener('input', () => { markDirty(); renderCalc(); });
-  form.addEventListener('change', () => { markDirty(); renderCalc(); });
+  const ignore = (e: Event) => (e.target as HTMLElement).id === 'ldFileInput';
+  form.addEventListener('input', e => { if (ignore(e)) return; markDirty(); renderCalc(); });
+  form.addEventListener('change', e => { if (ignore(e)) return; markDirty(); renderCalc(); });
   $('ldClose').addEventListener('click', closeEditor);
   $('ldDelete').addEventListener('click', () => { void remove(); });
   $('ldAnalyze').addEventListener('click', () => { void analyze(); });
   $('ldLogAdd').addEventListener('click', addLog);
   $('ldLogText').addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); addLog(); } });
   window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+  $('ldZoneActive').addEventListener('change', () => renderZones(leads()));
+  wireFiles();
+  wireViewing({ get: () => current, set: l => { current = l; }, dirty: markDirty });
 }
 
 (async () => {

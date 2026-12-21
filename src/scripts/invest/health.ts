@@ -28,7 +28,7 @@ const MAIL: Record<EmailKind, string> = {
   alert: 'Alerte', 'alert-test': 'Alerte (test)', monthly: 'Rezumat lunar', 'monthly-test': 'Rezumat lunar (test)',
 };
 const ALERT_KIND: Record<string, string> = {
-  drawdown: 'scădere de la maxim', stale: 'prețuri vechi', du: 'Declarația unică', maturity: 'scadențe', reinvest: 'de reinvestit',
+  drawdown: 'scădere de la maxim', stale: 'prețuri vechi', du: 'Declarația unică', maturity: 'scadențe', reinvest: 'de reinvestit', realestate: 'imobiliare',
 };
 
 const badge = (level: HealthLevel | 'na', text = LEVEL[level]) => h('span', { class: `hs-badge hs-badge--${level}` }, text);

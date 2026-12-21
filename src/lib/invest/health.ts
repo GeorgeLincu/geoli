@@ -118,7 +118,7 @@ export function missedWeekdays(lastCronDay: string, now: string): number {
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
-const ALERT_KINDS = new Set(['drawdown', 'stale', 'du', 'maturity', 'reinvest']);
+const ALERT_KINDS = new Set(['drawdown', 'stale', 'du', 'maturity', 'reinvest', 'realestate']);
 
 export function buildHealth(inp: HealthInput): HealthReport {
   const today = inp.now.slice(0, 10);

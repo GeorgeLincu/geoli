@@ -101,7 +101,7 @@ async function restore() {
     const r = await post<{ written: string[]; restorePoint: string | null }>('/restore', pending);
     hidePreview();
     toast(`Restaurat: ${r.written.length} fișier(e).${r.restorePoint ? ' Versiunea anterioară e în lista de copii („Punct de restaurare”).' : ''}`);
-    await loadList();
+    document.dispatchEvent(new CustomEvent('bk:changed')); // reloads this list and the change history (history.ts)
   } catch (e) {
     toast((e as Error).message, 'err');
     btn.disabled = false;
@@ -146,6 +146,12 @@ function init() {
   $('bkMore').addEventListener('click', () => { shown += PAGE; renderList(); });
   $('bkCancel').addEventListener('click', hidePreview);
   $('bkRestore').addEventListener('click', () => void restore());
+  // "Restaurează această versiune" in the change history (history.ts)
+  document.addEventListener('bk:preview', e => {
+    const d = (e as CustomEvent<{ path: string; label: string }>).detail;
+    void preview({ kind: 'backup', path: d.path, label: d.label });
+  });
+  document.addEventListener('bk:changed', () => void loadList());
   $<HTMLInputElement>('bkFile').addEventListener('change', async e => {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;

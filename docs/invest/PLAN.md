@@ -110,6 +110,8 @@ Fazele 1–3 pot rula în paralel după faza 0 (fișiere diferite); 4 depinde de
 - [x] Val 1, punctul 2 — Planificare fiscală de final de an: Taxe → tab „Anul acesta” (anul curent până azi: Declarația Unică estimată, venituri realizate pe categorii, pragul CASS atins + cât mai e până la următorul și cât ar costa, pierderi reportate, pierderi nerealizate la brokerul străin pe instrument cu efectul asupra impozitului/CASS dacă ar fi realizate; secțiunile care depind de parametri neconfirmați sunt marcate). Card „Taxe: anul acesta” pe Panou în noiembrie–decembrie sau când baza CASS e la mai puțin de `tax-rules.json` → `planning.cassAlertRon` (implicit 5 000 lei, editabil în tab) de pragul următor. Logica: `src/lib/invest/tax-plan.ts` (`yearPlan`, `cassHeadroom`, `foreignUnrealized`, `lossOffset`, `yearEndCardVisibility`; testată). Doar cifre, informativ, fără recomandări.
 - [x] Val 2, punctul 6 — Randament pe instrument și cont: Portofoliu → Poziții, tabelele „Randament pe poziție” și „Pe conturi” + linia „Doar X” (indicele de referință din Rapoarte) pe „Evoluția portofoliului”. Detalii: secțiunea „Randament pe instrument și cont (val 2, punctul 6)”
 - [x] Val 3, punctul 10 — Comoditate: comutator EUR/RON în antet, „+ Tranzacție” rapid (și pe telefon), căutare Ctrl+K / „/”, meniul „Mai mult”, ECharts încărcat doar la nevoie. Detalii: secțiunea „Comoditate (val 3, punctul 10)”
+
+- [x] Val 3, punctul 8 — Lead-uri & Bloc nou extra: poze și PDF-uri pe lead (R2 privat), listă de vizionare, e-mail la următorul pas și înainte de tranșe, €/mp pe zone, calendarul plăților. Detalii: secțiunea „Lead-uri & Bloc nou: extra (wave 3, item 8)”
 - [x] Extra (după faza 7): indice de referință, rezumat lunar pe e-mail, jurnal de decizii, „Ce-ar fi dacă” (retragere), Costuri (comisioane + TER), „Ce cumpăr luna asta”, aplicație pe ecranul telefonului. Detalii: secțiunea „Extra după faza 7”
 
 Prompt-urile pentru fiecare fază: [PROMPTS.md](PROMPTS.md).
@@ -314,6 +316,40 @@ Where did the gain come from, and which account/position did well?
 - **UI** (`portfolio.ts` `renderPerformance`, `historyOption`): tables `#perfTable` (+ „Alte elemente” and total rows) and `#accPerfTable`
   under the positions; dotted „Doar X” series + `#benchNote` under the chart (prompt to pick one in Rapoarte when none is set).
 - Tested locally on 2026-12-21 with invented data (owner 200; another e-mail → 404 on page and API; 375 px; dark; no console errors).
+
+## Lead-uri & Bloc nou: extra (wave 3, item 8)
+- Photos/PDFs per lead: R2 `invest/leads/<leadId>/<fileId>` (+ optional `<fileId>.thumb`, a ≤480 px JPEG made by the browser).
+  API `worker/leadfiles.ts` under `/vault/api/invest/leads/` (list, upload, get, thumb, delete one, delete all, summary), owner
+  only like every invest route. Type decided from the first bytes (JPEG/PNG/WebP/HEIC/PDF), 10 MB per file, 60 per lead; upload
+  only for a lead saved in data.json. Served same-origin (CSP `img-src 'self'` holds), sandbox CSP on images like vault files.
+  Pure rules in `src/lib/invest/lead-files.ts`.
+- Backup choice: the files are **not** in the JSON export or the per-save backups (`classifyPath` ignores `leads/`, and binaries
+  would blow the export size). They stay in R2 until the lead is deleted (the page then deletes them). The guide tells George
+  to keep the originals on his phone. `GET …/leads/summary` gives the count and size if a later export wants them.
+- Viewing checklist: `PropertyLead.viewing` (absent = built-in `VIEWING_CHECKS`, generic checks; copied into the lead on the
+  first tick/edit). Saved with „Salvează”.
+- Reminders: `PropertyLead.nextActionRemind` (on by default for new leads) and `NewBuildProject.trancheRemindDays`.
+  `realEstateReminders()` in `leads.ts` → `planAlerts()` kind `realestate`, de-duplicated in `alerts-state.json` → `realEstate`
+  (key includes the date, so a moved date re-arms). Lead: on the day, up to 3 days late; tranche: N days before, unpaid only.
+  Only the alerts master switch applies; amounts only with `includeAmounts`.
+- €/m² per zone: `zoneStats()` (median, average, min–max of asking and negotiated € per usable m², zone name case/space-insensitive).
+- Tranche calendar: `NewBuildProject.trancheDates`, `tranchesPaid`; `newBuildTranches()` (amounts from `newBuildCalc`),
+  `upcomingTranches()` for the „Plăți viitoare” table. Tests: `realestate-extras.test.ts`.
+
+## Istoric modificări și anulare (val 3, punctul 9)
+On Date și copii (`#istoric`), for data.json, tax-rules.json and ips.json (buttons above the list).
+- **Logic** `src/lib/invest/history.ts` (tested in `history.test.ts`, invented data): `diffDocs(doc, before, after)` compares lists by
+  id (transactions, accounts, instruments, targets, scenarios, manual prices/FX, pension values, import presets, calendar lists, net-worth
+  assets/debts, journal, real-estate scenarios, leads, new-build projects/questions, goals; tax years by year; IPS versions by date),
+  everything else field by field per top-level key (settings, draft…). Reordering is not a change. Returns groups with item and field
+  changes (old → new; ids shown by name; capped at 100 items / 30 fields) and a one-line Romanian summary.
+- **API** `GET /vault/api/invest/backup/history?doc=&offset=&limit=` (`worker/backup.ts`, owner-only like the rest): one page of kept
+  copies (`backups/<doc>/`, newest first), each compared with the copy before it, so only page + 1 copies are read. Offset 0 also
+  returns the current ETag, `unrecorded` (current ≠ newest copy) and `undo`: the newest copy that differs from the current document.
+- **Undo** = the existing restore (`POST …/backup/restore {backup, ifMatch}`): restore point first; `ifMatch` makes it refuse (412) if the
+  document was saved after the page loaded. Restoring a document now also writes a kept copy (`customMetadata.by = "restore"`, badge
+  „restaurare”), so a restore shows in the history and can itself be undone. „Restaurează această versiune” opens the usual preview.
+- UI `src/scripts/invest/history.ts`, styles `src/styles/invest-history.css`; talks to `backup.ts` via `bk:preview` / `bk:changed` events.
 
 ## Imobiliare
 Page `/vault/invest/imobiliare/` (nav Planuri): `src/pages/vault/invest/imobiliare.astro`, `src/scripts/invest/realestate.ts` (state, editor,
