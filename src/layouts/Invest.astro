@@ -3,6 +3,10 @@
 // No SEO, no JSON-LD, not in the sitemap, noindex. No inline script/style (CSP).
 import '../styles/base.css';
 import '../styles/invest.css';
+import '../styles/invest-shell.css';
+import { mainGroups, moreItems, allNavItems } from '../lib/invest/nav';
+import { CURRENCIES, TX_TYPES } from '../lib/invest/types';
+import { TX_TYPE_LABEL } from '../lib/invest/labels';
 
 interface Props {
   title: string;
@@ -11,39 +15,13 @@ interface Props {
 }
 const { title, active } = Astro.props;
 
-// Navigation in groups (now · what I have · plans · analyses · data). Wide screens: one row with dividers;
-// phones: a <details> menu (no JS) with the current page in the summary.
-const NAV_GROUPS = [
-  { label: 'Acum', items: [
-    { key: 'panou',      label: 'Panou',      href: '/vault/invest/' },
-  ] },
-  { label: 'Ce am', items: [
-    { key: 'portofoliu', label: 'Portofoliu', href: '/vault/invest/portofoliu/' },
-    { key: 'avere',      label: 'Avere netă', href: '/vault/invest/avere/' },
-    { key: 'calendar',   label: 'Calendar',   href: '/vault/invest/calendar/' },
-    { key: 'scaderi',    label: 'Scăderi',    href: '/vault/invest/oportunitati/' },
-  ] },
-  { label: 'Planuri', items: [
-    { key: 'plan',       label: 'Plan',       href: '/vault/invest/plan/' },
-    { key: 'obiective',  label: 'Obiective',  href: '/vault/invest/obiective/' },
-    { key: 'pensie',     label: 'Pensie',     href: '/vault/invest/pensie/' },
-    { key: 'ips',        label: 'IPS',        href: '/vault/invest/ips/' },
-    { key: 'imobiliare', label: 'Imobiliare', href: '/vault/invest/imobiliare/' },
-    { key: 'leaduri',    label: 'Lead-uri',   href: '/vault/invest/lead-uri/' },
-    { key: 'blocnou',    label: 'Bloc nou',   href: '/vault/invest/bloc-nou/' },
-    { key: 'jurnal',     label: 'Jurnal',     href: '/vault/invest/jurnal/' },
-  ] },
-  { label: 'Analize', items: [
-    { key: 'rapoarte',   label: 'Rapoarte',   href: '/vault/invest/rapoarte/' },
-    { key: 'taxe',       label: 'Taxe',       href: '/vault/invest/taxe/' },
-    { key: 'costuri',    label: 'Costuri',    href: '/vault/invest/costuri/' },
-    { key: 'simulare',   label: 'Ce-ar fi dacă', href: '/vault/invest/simulare/' },
-  ] },
-  { label: 'Date', items: [
-    { key: 'date',       label: 'Date și copii', href: '/vault/invest/date/' },
-  ] },
-];
-const current = NAV_GROUPS.flatMap(g => g.items).find(i => i.key === active);
+// Navigation in groups (now · what I have · plans · analyses); rarely used pages sit under „Mai mult”
+// (list in src/lib/invest/nav.ts, shared with the quick search). Wide screens: one row with dividers and a
+// „Mai mult” drop-down; narrower screens: a <details> menu (no JS) with the current page in the summary.
+const MAIN = mainGroups();
+const MORE = moreItems();
+const current = allNavItems().find(i => i.key === active);
+const activeMore = MORE.find(i => i.key === active);
 ---
 <!DOCTYPE html>
 <html lang="ro">
@@ -71,29 +49,46 @@ const current = NAV_GROUPS.flatMap(g => g.items).find(i => i.key === active);
   <header class="inv-top">
     <a href="/vault/invest/" class="inv-logo">GeoLi<span>.</span> <small>Investiții</small></a>
     <span class="inv-spacer"></span>
-    <a class="inv-btn inv-btn--ghost" href="/vault/invest/ghid/" aria-current={active === 'ghid' ? 'page' : undefined}>Ghid</a>
-    <a class="inv-btn inv-btn--ghost" href="/vault/">Vault</a>
+    <button class="inv-btn inv-btn--ghost inv-top__search" id="paletteBtn" type="button" aria-haspopup="dialog" aria-keyshortcuts="Control+K /" title="Caută o pagină sau o acțiune (Ctrl+K sau /)">Caută <kbd class="inv-kbd">Ctrl K</kbd></button>
+    <button class="inv-btn inv-btn--primary inv-top__add" id="quickAddBtn" type="button" aria-haspopup="dialog" data-quick-add>+ Tranzacție</button>
+    <button class="inv-btn inv-btn--ghost" id="currencyToggle" type="button" title="Moneda sumelor principale (Panou, Portofoliu, Avere netă). Ține minte pe acest dispozitiv.">EUR</button>
     <button class="inv-btn inv-btn--ghost" id="discreetToggle" type="button" aria-pressed="false" title="Ascunde sumele de pe ecran (ține minte pe acest dispozitiv)">Discret</button>
     <button class="inv-btn inv-btn--ghost" id="themeToggle" type="button" aria-label="Schimbă tema" title="Schimbă tema">Temă</button>
-    <a class="inv-btn inv-btn--ghost" href="/cdn-cgi/access/logout">Ieșire</a>
+    <a class="inv-btn inv-btn--ghost inv-top__wide" href="/vault/invest/ghid/" aria-current={active === 'ghid' ? 'page' : undefined}>Ghid</a>
+    <a class="inv-btn inv-btn--ghost inv-top__wide" href="/vault/">Vault</a>
+    <a class="inv-btn inv-btn--ghost inv-top__wide" href="/cdn-cgi/access/logout">Ieșire</a>
   </header>
 
   <nav class="inv-nav" aria-label="Secțiuni">
-    {NAV_GROUPS.map(g => (
+    {MAIN.map(g => (
       <div class="inv-nav__group" role="group" aria-label={g.label}>
         {g.items.map(n => <a href={n.href} aria-current={n.key === active ? 'page' : undefined}>{n.label}</a>)}
       </div>
     ))}
+    <details class="inv-more" data-dropdown>
+      <summary class:list={[{ 'is-current': !!activeMore }]} aria-label={activeMore ? `Mai mult (pagina curentă: ${activeMore.label})` : undefined}>Mai mult</summary>
+      <div class="inv-more__panel">
+        {MORE.map(n => <a href={n.href} aria-current={n.key === active ? 'page' : undefined}>{n.label}</a>)}
+      </div>
+    </details>
   </nav>
   <details class="inv-menu">
     <summary><span class="inv-menu__label">Secțiune:</span> <strong>{current?.label ?? title}</strong></summary>
     <nav class="inv-menu__panel" aria-label="Secțiuni">
-      {NAV_GROUPS.map(g => (
+      {MAIN.map(g => (
         <div class="inv-menu__group">
           <p class="inv-menu__title">{g.label}</p>
           {g.items.map(n => <a href={n.href} aria-current={n.key === active ? 'page' : undefined}>{n.label}</a>)}
         </div>
       ))}
+      <details class="inv-menu__more" open={activeMore ? true : undefined}>
+        <summary>Mai mult</summary>
+        <div class="inv-menu__more-list">
+          {MORE.map(n => <a href={n.href} aria-current={n.key === active ? 'page' : undefined}>{n.label}</a>)}
+          <a href="/vault/">Vault</a>
+          <a href="/cdn-cgi/access/logout">Ieșire</a>
+        </div>
+      </details>
     </nav>
   </details>
 
@@ -102,6 +97,52 @@ const current = NAV_GROUPS.flatMap(g => g.items).find(i => i.key === active);
   </main>
 
   <div class="inv-toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Phones: the „+ Tranzacție” header button becomes a floating button -->
+  <button class="inv-fab" type="button" aria-haspopup="dialog" aria-label="Adaugă o tranzacție" title="Adaugă o tranzacție" data-quick-add>+</button>
+
+  <!-- Quick search (Ctrl+K or /): src/scripts/invest/palette.ts -->
+  <dialog class="inv-dialog inv-palette" id="palette" aria-labelledby="paletteTitle">
+    <h2 id="paletteTitle" class="plan-sr">Caută o pagină sau o acțiune</h2>
+    <input type="search" id="paletteInput" class="inv-palette__input" role="combobox" aria-expanded="true" aria-controls="paletteList"
+      aria-autocomplete="list" aria-label="Caută" placeholder="Caută o pagină sau o acțiune…" autocomplete="off" spellcheck="false" enterkeyhint="go" />
+    <ul id="paletteList" class="inv-palette__list" role="listbox" aria-label="Rezultate"></ul>
+    <p class="inv-palette__hint"><span>↑ ↓ alegi · Enter deschizi · Esc închizi</span><button type="button" class="inv-btn inv-btn--ghost" data-close>Închide</button></p>
+  </dialog>
+
+  <!-- Quick add (+ Tranzacție): src/scripts/invest/quick-add.ts. Same rules as Portofoliu → Tranzacții. -->
+  <dialog class="inv-dialog inv-qa" id="quickAdd" aria-labelledby="qaTitle">
+    <form id="qaForm" class="inv-qa__form" novalidate>
+      <div class="inv-dialog__head">
+        <h2 id="qaTitle" class="inv-h2">Tranzacție nouă</h2>
+        <button type="button" class="inv-btn inv-btn--ghost" data-close aria-label="Închide">✕</button>
+      </div>
+      <div class="inv-qa__grid">
+        <label>Data<input type="date" name="date" class="inv-field" required /></label>
+        <label>Tip<select name="type" class="inv-field">
+          {TX_TYPES.filter(t => t !== 'transfer').map(t => <option value={t}>{TX_TYPE_LABEL[t]}</option>)}
+        </select></label>
+        <label class="inv-qa__wide">Cont<select name="accountId" class="inv-field" required><option value="">Se încarcă…</option></select></label>
+        <label class="inv-qa__wide" data-qa="instrument">Instrument
+          <input name="instrument" class="inv-field" list="qaInstList" autocomplete="off" spellcheck="false" placeholder="Scrie tickerul sau numele" />
+          <small class="inv-qa__match" id="qaMatch" aria-live="polite"></small>
+        </label>
+        <datalist id="qaInstList"></datalist>
+        <label data-qa="trade">Cantitate<input name="quantity" class="inv-field" inputmode="decimal" autocomplete="off" /></label>
+        <label data-qa="trade">Preț / unitate<input name="price" class="inv-field" inputmode="decimal" autocomplete="off" /></label>
+        <label data-qa="amount" hidden>Sumă<input name="amount" class="inv-field" inputmode="decimal" autocomplete="off" /></label>
+        <label>Comision<input name="fees" class="inv-field" inputmode="decimal" autocomplete="off" /></label>
+        <label>Moneda<select name="currency" class="inv-field">{CURRENCIES.map(c => <option value={c}>{c}</option>)}</select></label>
+      </div>
+      <p class="inv-qa__total" id="qaTotal" aria-live="polite"></p>
+      <p class="inv-qa__state" id="qaState" role="status"></p>
+      <div class="inv-qa__actions">
+        <button type="submit" class="inv-btn inv-btn--primary" id="qaSave">Salvează</button>
+        <button type="button" class="inv-btn" data-close>Închide</button>
+      </div>
+      <p class="inv-qa__note">Pentru transferuri, impozit reținut sau note folosește Portofoliu → Tranzacții. După salvare, pagina se reîncarcă la închidere.</p>
+    </form>
+  </dialog>
 
   <script>
     import '../scripts/invest/common';

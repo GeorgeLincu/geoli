@@ -1,24 +1,14 @@
 // ECharts, tree-shaken and self-hosted (no CDN, so the CSP stays 'self'). Colours come from CSS variables,
-// so charts follow light/dark automatically. Register more chart types here as later phases need them.
+// so charts follow light/dark automatically. Register more chart types in charts-engine.ts.
 //
 // Shared look (dataviz rules, applied to every chart through mountChart):
 //   - categorical colours --inv-c1…c8 in fixed order (validated palette, see invest.css)
 //   - thin marks: 2px lines, ≥ 8px markers, 4px rounded bar ends, a surface-coloured gap between stacked segments
 //   - recessive axes and grid; text in text colours, never in series colours
 //   - crosshair tooltip on line/area/bar charts, confined to the chart (phones)
-import * as echarts from 'echarts/core';
-import { LineChart, BarChart, PieChart, HeatmapChart } from 'echarts/charts';
-import {
-  GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, MarkAreaComponent, VisualMapComponent, TitleComponent, GraphicComponent,
-} from 'echarts/components';
-import { CanvasRenderer } from 'echarts/renderers';
-import type { EChartsCoreOption } from 'echarts/core';
-
-echarts.use([
-  LineChart, BarChart, PieChart, HeatmapChart,
-  GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, MarkAreaComponent, VisualMapComponent, TitleComponent, GraphicComponent,
-  CanvasRenderer,
-]);
+// The ECharts runtime lives in charts-engine.ts and is imported lazily (see mountChart): this module only holds
+// the shared look, so importing it costs a few hundred bytes, not the whole chart library.
+import type { EChartsCoreOption, EChartsType } from 'echarts/core';
 
 export interface ChartTheme {
   text: string; muted: string; border: string; bg: string; font: string;
@@ -94,15 +84,50 @@ export function markDefaults(series: unknown, t: ChartTheme): unknown {
 }
 
 const mounted: (() => void)[] = [];
+/** Charts waiting to scroll into view: element → mount function. */
+const pending = new Map<HTMLElement, () => void>();
+let eager = false;
+
+type Engine = typeof import('./charts-engine');
+let enginePromise: Promise<Engine> | null = null;
+/** Loads the ECharts runtime once (a separate chunk). */
+const loadEngine = () => (enginePromise ??= import('./charts-engine'));
+
+let io: IntersectionObserver | null = null;
+function watch(el: HTMLElement, start: () => void) {
+  if (eager || typeof IntersectionObserver === 'undefined') { start(); return; }
+  pending.set(el, start);
+  io ??= new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      const go = pending.get(e.target as HTMLElement);
+      io?.unobserve(e.target);
+      pending.delete(e.target as HTMLElement);
+      go?.();
+    }
+  }, { rootMargin: '300px 0px' });
+  io.observe(el);
+}
+
+/** Mounts every chart still waiting to scroll into view (printing needs them all). */
+export function mountAllNow() {
+  eager = true;
+  const all = [...pending.entries()];
+  pending.clear();
+  for (const [el, go] of all) { io?.unobserve(el); go(); }
+  return loadEngine();
+}
 
 /** Re-renders every chart on the page (e.g. after forcing the light theme for printing). */
 export const rerenderAll = () => mounted.forEach(f => f());
 
 /**
  * Printing (button or Ctrl+P) always uses the light theme: charts are canvas bitmaps, so they are redrawn in
- * light colours before printing and restored afterwards.
+ * light colours before printing and restored afterwards. Pages that print mount all their charts up front
+ * (lazy loading would leave the ones below the fold empty on paper).
  */
 export function installPrintTheme() {
+  void mountAllNow();
   const root = document.documentElement;
   let prev: string | null | undefined;
   window.addEventListener('beforeprint', () => {
@@ -121,10 +146,15 @@ export function installPrintTheme() {
 /**
  * Mounts a chart. `build` returns the option for the current theme; it re-runs when the theme changes.
  * Call `update()` to re-render after the data changed.
+ *
+ * Lazy: ECharts is downloaded and the chart created only when `el` comes near the viewport (a chart in a
+ * hidden tab waits until the tab is shown). `update()` before that is a no-op; the first render uses the
+ * latest data anyway, because `build` is called then.
  */
 export function mountChart(el: HTMLElement, build: (t: ChartTheme) => EChartsCoreOption) {
-  const chart = echarts.init(el, undefined, { renderer: 'canvas' });
+  let chart: EChartsType | null = null;
   const render = () => {
+    if (!chart) return;
     const t = readTheme();
     const base = baseOption(t) as Record<string, unknown>;
     const own = build(t) as Record<string, unknown>;
@@ -137,14 +167,25 @@ export function mountChart(el: HTMLElement, build: (t: ChartTheme) => EChartsCor
     opt.series = markDefaults(opt.series, t);
     chart.setOption(opt, { notMerge: true });
   };
-  render();
-  mounted.push(() => { render(); chart.resize(); });
 
-  new ResizeObserver(() => chart.resize()).observe(el);
-  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', render);
+  el.setAttribute('aria-busy', 'true');
+  watch(el, () => {
+    loadEngine().then(engine => {
+      const c = engine.init(el);
+      chart = c;
+      el.removeAttribute('aria-busy');
+      render();
+      mounted.push(() => { render(); c.resize(); });
+      new ResizeObserver(() => c.resize()).observe(el);
+      new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', render);
+    }).catch(() => {
+      el.removeAttribute('aria-busy');
+      el.textContent = 'Graficul nu s-a putut încărca. Reîncarcă pagina.';
+    });
+  });
 
-  return { chart, update: render };
+  return { update: render };
 }
 
 /** Empty-state option ("no data yet") in muted text. */

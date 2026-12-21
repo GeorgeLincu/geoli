@@ -22,6 +22,8 @@
 .kpi dt { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 .kpi dd { font-size: 1.4rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .kpi small { color: var(--text-muted); font-size: 0.8rem; font-weight: 400; display: block; }
+/* Panou: room for the value and one note line before the numbers arrive (less layout shift while loading) */
+#dbKpis .kpi dd { min-height: calc(1.2em + 1.2rem); }
 .kpi--hero { grid-column: span 2; }
 .kpi--hero dd { font-size: clamp(1.7rem, 4vw, 2.3rem); }
 .kpi a { font-size: 0.82rem; color: var(--accent-text); }

@@ -27,6 +27,8 @@ import type { PricesYear } from '../../lib/invest/market';
 import type { HealthReport } from '../../lib/invest/health';
 import { eur, ron, pct, NF1, NF0, axisMoney, el, byId, trendClass, fmtDate, chip } from './report-ui';
 import { todayIso } from './dom';
+import { displayCurrency, onCurrencyChange } from './currency';
+import { moneyFromEur } from '../../lib/invest/display-currency';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -208,14 +210,24 @@ async function main() {
   // Net worth + emergency fund
   const nw = netWorthAt(data, { fx, prices, emergencyAccountIds: ips?.emergencyFund?.accountIds ?? [] }, today);
   const ef = emergencyStatus(nw, monthlyExpenses(data.netWorth, ips), ips);
-  setKpi('networth', eur(nw.netEur), `${ron(nw.netRon)}${ef.months !== null ? ` · fond de urgență ${NF1.format(ef.months)} luni` : ''}`, nw.netEur < 0 ? 'is-down' : '');
-
-  // Portfolio (no Pillar 2/3), FI
   const port = portfolioAt(data, src, today);
-  setKpi('portfolio', eur(port.eur), port.atCost ? `fără Pilon 2/3 · ${port.atCost} la cost` : 'fără Pilon 2/3');
   const fi = fiProgress(data.settings, data.targets, year, port.eur);
+  // Amounts in the display currency chosen in the header (EUR/RON), with today's BNR rate; re-rendered when it changes
+  const ronPerEur = fx.rate('EUR', today)?.ron ?? null;
+  const moneyKpis = () => {
+    const cur = displayCurrency();
+    const efNote = ef.months !== null ? ` · fond de urgență ${NF1.format(ef.months)} luni` : '';
+    if (cur === 'RON') setKpi('networth', ron(nw.netRon), `${eur(nw.netEur)}${efNote}`, nw.netEur < 0 ? 'is-down' : '');
+    else setKpi('networth', eur(nw.netEur), `${ron(nw.netRon)}${efNote}`, nw.netEur < 0 ? 'is-down' : '');
+    // Portfolio (no Pillar 2/3)
+    setKpi('portfolio', moneyFromEur(port.eur, cur, ronPerEur), port.atCost ? `fără Pilon 2/3 · ${port.atCost} la cost` : 'fără Pilon 2/3');
+    if (fi) setKpi('fi', pct(fi.progress), `din ${moneyFromEur(fi.fiNumber, cur, ronPerEur)}`);
+  };
+  moneyKpis();
+  onCurrencyChange(moneyKpis);
+
+  // FI
   if (fi) {
-    setKpi('fi', pct(fi.progress), `din ${eur(fi.fiNumber)}`);
     setKpi('yearsFi', fi.yearsToFI === null ? '—' : fi.yearsToFI === 0 ? 'atins' : NF1.format(fi.yearsToFI), fi.yearsToFI === null ? 'completează Planul' : `vârsta ${data.settings.birthYear ? NF0.format(year - data.settings.birthYear + (fi.yearsToFI ?? 0)) : '—'}`);
   } else {
     setKpi('fi', '—', 'completează Planul');

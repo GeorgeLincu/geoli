@@ -1,14 +1,15 @@
 // /vault/invest/portofoliu/ — ledger CRUD, positions, allocation vs target, bond ladder, pensions, CSV.
 // All maths lives in src/lib/invest/; this file reads forms, saves data.json and renders.
 // Every table is built with DOM APIs (textContent), never innerHTML, so user text can't inject markup.
-import * as echarts from 'echarts/core';
 import type { EChartsCoreOption } from 'echarts/core';
-import { SunburstChart, ScatterChart } from 'echarts/charts';
 import { loadDoc, saveDoc, loadMarket, setManualPrice, type Loaded } from './api';
 import { mountChart, axisStyle, type ChartTheme } from './charts';
 import { toast } from './common';
 import { h, todayIso, fmtDate, type Child } from './dom';
 import { validateDoc } from '../../lib/invest/validate';
+import { checkTransaction } from '../../lib/invest/tx-check';
+import { fromEur } from '../../lib/invest/display-currency';
+import { displayCurrency, onCurrencyChange } from './currency';
 import { emptyData, type InvestData, type Transaction, type Account, type Instrument, type TargetAllocation, type Currency, type TxType, type AccountType, type AssetClass, type Region } from '../../lib/invest/types';
 import { computeLedger, yearTotals, type Ledger } from '../../lib/invest/ledger';
 import { manualFx, chainFx, type FxSource } from '../../lib/invest/fx';
@@ -27,8 +28,6 @@ import { buildHistory } from '../../lib/invest/report';
 import { performance, headline, benchmarkLine, priceEurOf, type PerfRow } from '../../lib/invest/performance';
 import { transactionsCsv } from '../../lib/invest/csv';
 import { ACCOUNT_TYPE_LABEL, ASSET_CLASS_LABEL, REGION_LABEL, TX_TYPE_LABEL } from '../../lib/invest/labels';
-
-echarts.use([SunburstChart, ScatterChart]);
 
 // ─── Small helpers ───
 
@@ -234,7 +233,12 @@ function renderSummary() {
     const r = fx.rate(x.currency, asOf), e = fx.rate('EUR', asOf);
     return r && e ? s + (x.unrealized * r.ron) / e.ron : s;
   }, 0);
-  set('unreal', money0(unreal, '€'), signClass(unreal));
+  // Unrealized gain in the display currency (header EUR/RON), at the BNR rate of the valuation date
+  const cur = displayCurrency();
+  const unrealShown = fromEur(unreal, cur, fx.rate('EUR', asOf)?.ron);
+  set('unreal', unrealShown === null ? '—' : money0(unrealShown, cur === 'EUR' ? '€' : 'lei'), signClass(unrealShown));
+  const unrealDt = $('[data-sum="unreal"]').previousElementSibling;
+  if (unrealDt) unrealDt.textContent = `Câștig nerealizat — încă nevândut (${cur})`;
   const y = yearTotals(ledger, Number(asOf.slice(0, 4)));
   set('real', money0(y.netGainRon, 'lei'), signClass(y.netGainRon));
   const all = yearTotals(computeLedger(data, fx), null);
@@ -473,14 +477,8 @@ async function submitTx(ev: SubmitEvent) {
     toAccountId: visible('toAccountId') ? text(fd, 'toAccountId') : undefined,
     note: text(fd, 'note'),
   });
-  if ((type === 'buy' || type === 'sell') && (!t.instrumentId || !(t.quantity! > 0) || t.price === undefined || t.price < 0)) {
-    toast('Pentru cumpărare/vânzare alege instrumentul și completează cantitatea și prețul.', 'err'); return;
-  }
-  if (['dividend', 'interest', 'fee', 'deposit', 'withdrawal'].includes(type) && !(t.amount! > 0)) { toast('Completează suma.', 'err'); return; }
-  if (type === 'transfer') {
-    if (!t.toAccountId || t.toAccountId === t.accountId) { toast('Alege un cont destinație diferit.', 'err'); return; }
-    if (t.instrumentId ? !(t.quantity! > 0) : !(t.amount! > 0)) { toast('Completează cantitatea (titluri) sau suma (cash).', 'err'); return; }
-  }
+  const problem = checkTransaction(t);
+  if (problem) { toast(problem, 'err'); return; }
   const editing = data.transactions.some(x => x.id === t.id);
   const ok = await commit(d => {
     const i = d.transactions.findIndex(x => x.id === t.id);
@@ -1350,6 +1348,7 @@ function wire() {
 async function init() {
   wire();
   initTabs();
+  onCurrencyChange(() => { if (loaded) renderSummary(); });
   recompute();
   showTab(location.hash.slice(1));
   try {
