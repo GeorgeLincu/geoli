@@ -1,0 +1,24 @@
+/* /vault/invest/date/ — change history and undo (wave 3, item 9) */
+.hi-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.75rem 0; }
+.hi-tabs .inv-btn[aria-pressed="true"] { border-color: var(--accent-text); color: var(--text); font-weight: 600; }
+.hi-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0.5rem 0 1rem; }
+.hi-undo .plan-hint { margin: 0; flex: 1 1 16rem; }
+.hi-list { list-style: none; margin: 0 0 1rem; padding: 0; }
+.hi-row { border-top: 1px solid var(--border); padding: 0.75rem 0; }
+.hi-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.hi-when { font-weight: 600; }
+.hi-badge { font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--border-h); color: var(--text-muted); }
+.hi-badge--now { color: var(--accent-text); border-color: var(--accent-text); }
+.hi-summary { margin: 0.3rem 0; overflow-wrap: anywhere; }
+.hi-detail summary { cursor: pointer; color: var(--accent-text); font-size: 0.9rem; }
+.hi-group { margin: 0.5rem 0 0.5rem 0.25rem; }
+.hi-group-title { font-size: 0.9rem; margin: 0.4rem 0 0.2rem; }
+.hi-items, .hi-fields { margin: 0; padding-left: 1.1rem; font-size: 0.88rem; }
+.hi-item { margin: 0.15rem 0; overflow-wrap: anywhere; }
+.hi-kind { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); }
+.hi-item--added .hi-kind { color: var(--inv-pos); }
+.hi-item--removed .hi-kind { color: var(--inv-neg); }
+.hi-item--changed .hi-kind { color: var(--warn-text); }
+.hi-field { color: var(--text-muted); }
+.hi-old { text-decoration: line-through; color: var(--text-muted); }
+.hi-actions { margin-top: 0.4rem; }

@@ -3,6 +3,7 @@ import Invest from '../../../layouts/Invest.astro';
 import '../../../styles/invest-portfolio.css';
 import '../../../styles/invest-backup.css';
 import '../../../styles/invest-health.css';
+import '../../../styles/invest-history.css';
 ---
 <Invest title="Date și copii" active="date">
   <h1 class="inv-h1">Date și copii de siguranță</h1>
@@ -47,6 +48,23 @@ import '../../../styles/invest-health.css';
       </div>
     </details>
     <p><button class="inv-btn" type="button" id="hsReload">Verifică din nou</button></p>
+  </section>
+
+  <section class="inv-card hi-card" aria-labelledby="hiTitle" id="istoric">
+    <h2 id="hiTitle" class="inv-h2">Istoric modificări</h2>
+    <p class="inv-muted">La fiecare salvare se păstrează o copie. Aici vezi ce s-a schimbat de la o salvare la alta și poți anula ultima modificare.</p>
+    <div class="hi-tabs" role="group" aria-label="Documentul">
+      <button class="inv-btn" type="button" data-hi-doc="data" aria-pressed="true">Date</button>
+      <button class="inv-btn" type="button" data-hi-doc="tax-rules" aria-pressed="false">Reguli fiscale</button>
+      <button class="inv-btn" type="button" data-hi-doc="ips" aria-pressed="false">IPS</button>
+    </div>
+    <div class="hi-undo">
+      <button class="inv-btn inv-btn--primary" type="button" id="hiUndo" disabled>Anulează ultima modificare</button>
+      <p class="plan-hint" id="hiUndoNote" aria-live="polite"></p>
+    </div>
+    <p class="inv-muted" id="hiState" aria-live="polite">Se încarcă…</p>
+    <ol class="hi-list" id="hiList"></ol>
+    <button class="inv-btn" type="button" id="hiMore" hidden>Arată versiuni mai vechi</button>
   </section>
 
   <section class="inv-card" aria-labelledby="bkExportTitle">
@@ -101,5 +119,6 @@ import '../../../styles/invest-health.css';
 
 <script>
   import '../../../scripts/invest/backup';
+  import '../../../scripts/invest/history';
   import '../../../scripts/invest/health';
 </script>
