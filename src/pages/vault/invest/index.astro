@@ -4,6 +4,7 @@ import '../../../styles/invest-market.css';
 import '../../../styles/invest-ips.css';
 import '../../../styles/invest-calendar.css';
 import '../../../styles/invest-reports.css';
+import '../../../styles/invest-goals.css';
 import { SHOCK_KEYS, SHOCK_LABEL } from '../../../lib/invest/stress';
 ---
 <Invest title="Panou" active="panou">
@@ -50,6 +51,12 @@ import { SHOCK_KEYS, SHOCK_LABEL } from '../../../lib/invest/stress';
     </dl>
     <p class="inv-muted" id="tpNote"></p>
     <p><a href="/vault/invest/taxe/#anul">Deschide Taxe → Anul acesta →</a></p>
+  </section>
+
+  <section class="inv-card db-goals" aria-labelledby="dbGoalsTitle" id="goalsCard" hidden>
+    <h2 id="dbGoalsTitle" class="inv-h2">Obiective apropiate</h2>
+    <ul class="db-goals__list" id="dbGoals"></ul>
+    <p><a href="/vault/invest/obiective/">Toate obiectivele →</a></p>
   </section>
 
   <section class="inv-card" aria-labelledby="stTitle" id="stressCard">
@@ -166,4 +173,5 @@ import { SHOCK_KEYS, SHOCK_LABEL } from '../../../lib/invest/stress';
   import '../../../scripts/invest/calendar-card';
   import '../../../scripts/invest/buyplan-card';
   import '../../../scripts/invest/taxplan-card';
+  import '../../../scripts/invest/goals-card';
 </script>

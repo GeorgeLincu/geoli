@@ -16,6 +16,7 @@ const TOC = [
   ['calendar', 'Calendar venituri'],
   ['scaderi', 'Scăderi de la maxim și alerte pe e-mail'],
   ['plan', 'Plan & proiecție'],
+  ['obiective', 'Obiective financiare'],
   ['pensie', 'Pensie & retragere'],
   ['ips', 'IPS (politica de investiții)'],
   ['imobiliare', 'Imobiliare'],
@@ -81,7 +82,8 @@ const TOC = [
         <tr><td><a href="/vault/invest/avere/">Avere netă</a></td><td>Tot ce ai și datorezi, fond de urgență</td></tr>
         <tr><td><a href="/vault/invest/calendar/">Calendar</a></td><td>Dividende, cupoane, scadențe pe luni</td></tr>
         <tr><td><a href="/vault/invest/oportunitati/">Scăderi</a></td><td>Cât e sub maxim fiecare ETF; alertele pe e-mail</td></tr>
-        <tr><td rowspan="7">Planuri</td><td><a href="/vault/invest/plan/">Plan</a></td><td>Proiecție, număr FI, Monte Carlo, scenarii</td></tr>
+        <tr><td rowspan="8">Planuri</td><td><a href="/vault/invest/plan/">Plan</a></td><td>Proiecție, număr FI, Monte Carlo, scenarii</td></tr>
+        <tr><td><a href="/vault/invest/obiective/">Obiective</a></td><td>Sume cu termen (avans, mașină): cât ai, cât pui lunar, ești pe drum bun?</td></tr>
         <tr><td><a href="/vault/invest/pensie/">Pensie</a></td><td>Cum retragi banii la pensie și cât rezistă</td></tr>
         <tr><td><a href="/vault/invest/ips/">IPS</a></td><td>Politica ta de investiții, cu versiuni</td></tr>
         <tr><td><a href="/vault/invest/imobiliare/">Imobiliare</a></td><td>Credit, plăți anticipate, chirie vs cumpărare</td></tr>
@@ -102,6 +104,7 @@ const TOC = [
     <ul>
       <li><b>Cifrele principale</b>: avere netă (și în lei, plus luni de fond de urgență), valoarea portofoliului (fără Pilon 2/3), progresul spre FI, ani până la FI, randamentul de la 1 ianuarie, cea mai mare abatere de la țintă, încasările din următoarele 30 de zile, ultima actualizare a prețurilor.</li>
       <li><b>De verificat</b>: o singură listă de alerte — regulile din IPS (bandă depășită, fond de urgență, contribuție lunară, revizuire), pragurile tale de scădere atinse, prețuri care nu s-au mai actualizat.</li>
+      <li><b>Obiective apropiate</b> (apare doar dacă ai obiective deschise): cele mai apropiate trei, cu progresul, starea și cât trebuie pus pe lună. Un clic pe nume deschide obiectivul.</li>
       <li><b>Test de stres</b>: „Acțiuni −20 %” sau „−40 %” arată pe loc averea netă, portofoliul și progresul FI după o scădere bruscă. În „Scăderi pe fiecare clasă” pui și alte procente (obligațiuni, Pilon 2/3, imobiliare); se țin minte pe dispozitivul acesta. Dacă ai reguli la căderi în IPS, vezi ce ți-ai scris pentru o astfel de scădere.</li>
       <li><b>Ce cumpăr luna asta</b>: împarte contribuția lunară (din IPS, altfel din Plan; o poți schimba) spre ce e sub țintă, fără să vândă nimic, în unități întregi la prețul de azi. Apasă „Recalculează” după ce schimbi suma.</li>
       <li><b>Prețuri și cursuri</b>: „Actualizează acum” (cel mult o dată la 5 minute), prețul fiecărui instrument și un preț manual pe o zi anume.</li>
@@ -112,7 +115,7 @@ const TOC = [
     <h2 class="inv-h2">Portofoliu</h2>
     <p>Totul se calculează din tranzacții. Data de sus („Evaluare la”) e mereu azi (și dacă lași pagina deschisă peste noapte); dacă alegi altă zi, vezi portofoliul de atunci, iar „Înapoi la azi” revine. În Poziții ai și graficul <b>Evoluția portofoliului</b> (valoare vs bani investiți).</p>
     <dl class="gd-dl">
-      <dt>Poziții</dt><dd>Cantitate, cost mediu ponderat, preț, valoare în EUR și RON, câștig nerealizat. Lângă preț: <b>piață</b> (preț automat sau corectat), <b>nominal</b> (titluri de stat), <b>cost</b> (nu există preț).</dd>
+      <dt>Poziții</dt><dd>Cantitate, cost mediu ponderat, preț, valoare în EUR și RON, câștig nerealizat. Lângă preț: <b>piață</b> (preț automat sau corectat), <b>nominal</b> (titluri de stat), <b>cost</b> (nu există preț). <b>Randament pe poziție</b> (în EUR, de la prima tranzacție): investit, încasat înapoi (vânzări, dividende și dobânzi nete), valoarea de azi, <b>câștig total</b> = valoare + încasat − investit (cu câștigul realizat, veniturile și efectul cursului), <b>Randament</b> = XIRR „pe an” dacă deții de cel puțin un an, altfel „total” (câștig / investit, neanualizat), și <b>% din câștigul total</b> (cât din câștigul portofoliului vine din poziția asta; o pierdere are procent negativ). Pozițiile vândute apar ca „închisă”; „Alte elemente” = dobânzi la cash, comisioane separate, curs pe cash. <b>Pe conturi</b>: același lucru pe fiecare cont (la conturile cu depuneri, banii investiți sunt depunerile). Pe grafic, dacă ai ales un <b>indice de referință</b> în Rapoarte, apare linia punctată „Doar X”: aceleași sume, în aceleași zile, puse doar în X (dacă prețurile lui încep mai târziu, linia pornește de acolo, de la valoarea portofoliului).</dd>
       <dt>Tranzacții</dt><dd>Adaugi / editezi / ștergi. Tipuri: cumpărare, vânzare, dividend, dobândă, comision, depunere, retragere, transfer. Butoane „Exportă CSV” și „Importă CSV”. <b>Modificare în masă</b>: filtrezi după cont și/sau instrument, „Selectează toate afișate” (sau bifezi rânduri), apoi „Schimbă moneda”, „Mută în cont” sau „Șterge”. La schimbarea monedei îți propune să schimbi și moneda instrumentului; sumele rămân aceleași. Și când schimbi moneda unui instrument (Editează), îți propune să schimbi și tranzacțiile lui.</dd>
       <dt>Alocare</dt><dd>Graficul clasă → regiune → instrument, actual vs țintă cu benzi, <b>Rebalansare prin contribuții</b> (scrii suma, „Calculează”), <b>Rebalansare completă</b> (ce vinzi și ce cumperi ca să ajungi exact la țintă, eventual cu bani noi, plus câștigul realizat și impozitul + CASS estimate pentru vânzări) și <b>Ținta ta de alocare</b>.</dd>
       <dt>Titluri de stat</dt><dd>Scadențele pe ani, apoi <b>Datele titlurilor</b>: un tabel cu toate titlurile, unde completezi moneda, scadența, cuponul (% pe an), valoarea nominală pe unitate și câte plăți de cupon sunt pe an. „Completează din ticker” citește luna scadenței și moneda din simbol (R3202AE = februarie 2032, EUR; fără „E” = RON); ziua exactă, cuponul și nominalul le iei din prospect. „Salvează datele titlurilor”. Dedesubt: <b>Încasări viitoare pe ani</b> (cupoane și sume de la scadență, grafic în lei la cursul de azi) și <b>Următoarele 12 luni</b>. Pe luni le vezi și în Calendar. Tot aici: <b>Vinde anticipat</b> (pe rândul titlului: unități, suma încasată, comision → se înregistrează ca vânzare), <b>Cupoane deja încasate</b> (calculate din datele titlului; „Înregistrează cupoanele lipsă” le adaugă ca Dobândă, neimpozabile) și, dacă un titlu are altă clasă decât „Titluri de stat”, butonul care o corectează (altfel intră greșit la alocare și taxe).</dd>
@@ -197,6 +200,19 @@ const TOC = [
     </ul>
   </section>
 
+  <section class="inv-card gd" id="obiective">
+    <h2 class="inv-h2">Obiective financiare</h2>
+    <p>Pentru bani strânși cu un termen: avansul unui apartament, o mașină, un fond pentru renovare. Pagina <a href="/vault/invest/obiective/">Obiective</a> (meniul Planuri, sau linkul de sus din Plan).</p>
+    <ol>
+      <li>Apasă <b>„+ Obiectiv nou”</b>, scrie numele, <b>termenul</b> și prioritatea.</li>
+      <li><b>Suma țintă</b>: o scrii tu, sau alegi <b>„Un proiect din Bloc nou”</b> (ținta = banii plătiți înainte de predare sau avansul total țintă al proiectului) ori <b>„Un apartament din Lead-uri”</b> și scrii procentul de avans (ex. 15 → 15 % din prețul negociat, altfel din cel cerut). Ținta legată se schimbă singură când schimbi prețul acolo.</li>
+      <li><b>Banii alocați</b>: la fiecare sursă (tot portofoliul, un cont, un instrument, un activ din Avere netă) scrii ce procent e pentru acest obiectiv. 100 = toată suma, gol = nimic. Nu se mută niciun ban; e doar socoteala ta.</li>
+      <li><b>Pun deoparte pe lună</b> (opțional) și <b>randamentul propriu</b> (opțional; pentru bani ținuți în depozit scrie dobânda, gol = randamentul din Plan plus inflația din Plan).</li>
+      <li><b>Salvează</b>. Cardul arată: cât ai acum, ținta, <b>necesarul pe lună</b> ca să ajungi la timp, ce sumă estimată ai la termen și un grafic cu evoluția față de țintă. Starea: <i>Pe drum bun</i>, <i>Rămâi în urmă</i>, <i>Atins</i>, <i>Termen depășit</i>.</li>
+    </ol>
+    <p>Tabelul <b>„Cum sunt împărțiți banii”</b> te avertizează când aceeași sursă e alocată peste 100 % sau când „Tot portofoliul” se suprapune cu un cont din portofoliu. Când ai atins obiectivul, bifează <b>„Obiectiv încheiat”</b>: rămâne în listă, dar dispare de pe Panou și nu mai ocupă bani în tabel.</p>
+  </section>
+
   <section class="inv-card gd" id="pensie">
     <h2 class="inv-h2">Pensie &amp; retragere</h2>
     <ul>
@@ -262,7 +278,7 @@ const TOC = [
     <ul>
       <li><b>Rapoarte</b>: lista anilor și valoarea la sfârșitul fiecăruia. Instantaneul de 31 decembrie se salvează automat când deschizi pagina după ce s-a încheiat anul.</li>
       <li><b>Raportul unui an</b>: valoare la început/sfârșit, bani depuși, câștig de piață, dividende, comisioane, taxe, randament ponderat în timp (TWR) și în bani (XIRR), randament real (scrii tu inflația anului și sursa), cascadă, hartă cu randamente lunare, scăderi, alocare vs țintă, respectarea IPS, progres FI, avere netă, notele din jurnal. „Tipărește / PDF”.</li>
-      <li><b>Indice de referință</b>: alegi un instrument (ex. un ETF global) și vezi diferența față de el.</li>
+      <li><b>Indice de referință</b>: alegi un instrument (ex. un ETF global) și vezi diferența față de el. Același instrument apare și ca linie „Doar X” pe graficul din Portofoliu → Poziții.</li>
       <li><b>Rezumat lunar pe e-mail</b> (oprit la început): în prima zi lucrătoare a lunii, randamentul lunii trecute, schimbarea averii, progresul FI; sumele doar dacă bifezi „Include sume”. „Trimite acum un test”.</li>
     </ul>
   </section>
