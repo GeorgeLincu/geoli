@@ -15,7 +15,7 @@ import { manualFx, chainFx, type FxSource } from '../../lib/invest/fx';
 import { manualPrices, chainPrices, type PriceSource } from '../../lib/invest/prices';
 import { bnrFx, storePrices, manualPriceRows, marketYears } from '../../lib/invest/market-sources';
 import { latestFx, type FxYear, type PricesYear } from '../../lib/invest/market';
-import { valuePortfolio, allocationTree, computeDrift, rebalanceWithContribution, bondLadder, type Valuation, type Holding } from '../../lib/invest/portfolio';
+import { valuePortfolio, allocationTree, computeDrift, rebalanceWithContribution, bondLadder, exposureBy, type Valuation, type Holding } from '../../lib/invest/portfolio';
 import { parseRoBondTicker, isGovBond, bondCashflows, flowsByYear, setTransactionsCurrency, pastCoupons } from '../../lib/invest/gov-bonds';
 import { gainsByYear } from '../../lib/invest/gains';
 import { fullRebalance } from '../../lib/invest/rebalance';
@@ -742,6 +742,35 @@ function renderDrift() {
   return d;
 }
 
+const exposureLabel = (by: 'currency' | 'region', k: string) => (by === 'region' ? REGION_LABEL[k as Region] ?? k : k);
+
+function renderExposure() {
+  for (const by of ['currency', 'region'] as const) {
+    const rows = exposureBy(scopeHoldings(), by).map(r => h('tr', {}, td(exposureLabel(by, r.key)), num(money0(r.valueEur, '€')), num(pct(r.share))));
+    table($(by === 'currency' ? '#currencyTable' : '#regionTable'), [by === 'currency' ? 'Monedă' : 'Regiune', ['Valoare', 'num'], ['Pondere', 'num']], rows, 'Nicio poziție cu valoare.');
+  }
+}
+
+function exposureOption(by: 'currency' | 'region') {
+  return (t: ChartTheme): EChartsCoreOption => {
+    const rows = [...exposureBy(scopeHoldings(), by)].reverse();
+    return {
+      tooltip: {
+        ...tooltipBase(t), trigger: 'axis', axisPointer: { type: 'shadow' },
+        formatter: (ps: { dataIndex: number }[]) => {
+          const r = rows[ps[0]?.dataIndex ?? 0];
+          return r ? `${esc(exposureLabel(by, r.key))}: ${money0(r.valueEur, '€')} (${pct(r.share)})` : '';
+        },
+      },
+      grid: { left: 8, right: 24, top: 8, bottom: 8, containLabel: true },
+      xAxis: { type: 'value', splitNumber: 4, max: 100, ...axisStyle(t), axisLabel: { color: t.muted, formatter: '{value}%' } },
+      yAxis: { type: 'category', data: rows.map(r => exposureLabel(by, r.key)), ...axisStyle(t), splitLine: { show: false } },
+      series: [{ type: 'bar', barWidth: 16, data: rows.map((r, i) => ({ value: +(r.share * 100).toFixed(2), itemStyle: { color: t.series[(rows.length - 1 - i) % t.series.length], borderRadius: 3 } })) }],
+      graphic: rows.length ? undefined : [{ type: 'text', left: 'center', top: 'middle', style: { text: 'Nicio poziție', fill: t.muted, fontSize: 14 } }],
+    };
+  };
+}
+
 function renderRebalance() {
   const form = $<HTMLFormElement>('#rebForm');
   const amount = parseNum(new FormData(form).get('amount'));
@@ -965,7 +994,7 @@ function historyOption(t: ChartTheme): EChartsCoreOption {
 
 const CHART_BUILDERS: Record<string, [string, (t: ChartTheme) => EChartsCoreOption][]> = {
   pozitii: [['historyChart', historyOption]],
-  alocare: [['sunburstChart', sunburstOption], ['driftChart', driftOption]],
+  alocare: [['sunburstChart', sunburstOption], ['driftChart', driftOption], ['currencyChart', exposureOption('currency')], ['regionChart', exposureOption('region')]],
   titluri: [['ladderChart', ladderOption], ['bondFlowChart', bondFlowOption]],
   pensii: [['pensionChart', pensionOption]],
 };
@@ -1242,6 +1271,7 @@ function renderAll() {
   renderPensions();
   renderTargets();
   renderDrift();
+  renderExposure();
   renderRebalance();
   renderLadder();
   renderBondData();
@@ -1344,7 +1374,7 @@ function wire() {
   $('#bondSaveBtn').addEventListener('click', () => { void saveBondData(); });
   $('#yearSel').addEventListener('change', renderGains);
   $('#csvBtn').addEventListener('click', downloadCsv);
-  for (const id of ['#incPension', '#incCash']) $(id).addEventListener('change', () => { renderDrift(); renderRebalance(); updateCharts(); });
+  for (const id of ['#incPension', '#incCash']) $(id).addEventListener('change', () => { renderDrift(); renderExposure(); renderRebalance(); updateCharts(); });
 }
 
 async function init() {
