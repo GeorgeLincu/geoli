@@ -1,0 +1,24 @@
+/* /vault/invest/date/ — "Stare sistem" card (src/scripts/invest/health.ts) */
+.hs-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.hs-head .inv-h2 { margin: 0; }
+.hs-badge {
+  display: inline-flex; align-items: center; padding: 0.1rem 0.55rem; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 600; border: 1px solid currentColor; white-space: nowrap;
+}
+.hs-badge--ok { color: var(--ok-text); }
+.hs-badge--warn { color: var(--warn-text); }
+.hs-badge--error { color: var(--inv-neg); }
+.hs-badge--na { color: var(--text-muted); }
+.hs-card--warn { border-left: 4px solid var(--warn-text); }
+.hs-card--error { border-left: 4px solid var(--inv-neg); }
+.hs-summary { font-weight: 600; margin: 0.6rem 0 0.25rem; }
+.hs-problems { list-style: none; padding: 0; margin: 0.9rem 0; display: grid; gap: 0.6rem; }
+.hs-problem { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.6rem; align-items: start; }
+.hs-problem > span:not(.hs-badge) { grid-column: 2; color: var(--text-muted); font-size: 0.88rem; }
+.hs-problem a { color: var(--accent-text); }
+.hs-h3 { font-size: 1rem; margin: 1.1rem 0 0.4rem; }
+.hs-table td { white-space: normal; vertical-align: top; }
+.hs-muted { color: var(--text-muted); }
+.hs-more { margin-top: 1rem; }
+.hs-more > summary { cursor: pointer; font-weight: 600; }
+.hs-more[open] > summary { margin-bottom: 0.5rem; }

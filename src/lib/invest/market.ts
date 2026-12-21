@@ -57,6 +57,8 @@ export interface MarketStatus {
   lastTrigger?: 'cron' | 'manual';
   /** Last "Actualizează acum" (rate limit) */
   lastManualRun?: string;
+  /** Last run started by the Cloudflare cron (kept across manual runs; read by "Stare sistem") */
+  lastCronRun?: string;
   fx: { ok: boolean; message?: string; latestDate?: string; checkedAt?: string };
   instruments: Record<string, InstrumentStatus>;
   /** Years filled from BNR yearly files in the last run */

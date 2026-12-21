@@ -67,8 +67,12 @@ export async function runMarketUpdate(env: Env, trigger: 'cron' | 'manual'): Pro
   const instruments = data?.instruments ?? [];
   const transactions = data?.transactions ?? [];
   const prev = (await getJson<MarketStatus>(env, STATUS_KEY)) ?? emptyStatus();
-  const status: MarketStatus = { ...emptyStatus(), lastManualRun: prev.lastManualRun, lastRun: now, lastTrigger: trigger };
+  const status: MarketStatus = {
+    ...emptyStatus(), lastManualRun: prev.lastManualRun, lastRun: now, lastTrigger: trigger,
+    lastCronRun: prev.lastCronRun ?? (prev.lastTrigger === 'cron' ? prev.lastRun : undefined),
+  };
   if (trigger === 'manual') status.lastManualRun = now;
+  else status.lastCronRun = now;
 
   // ── FX: last 10 BNR days, plus yearly files for years with transactions that are missing ──
   const fxYears = fxYearsNeeded(transactions.map(t => t.date), day);

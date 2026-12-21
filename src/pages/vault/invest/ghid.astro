@@ -27,7 +27,7 @@ const TOC = [
   ['costuri', 'Costuri'],
   ['simulare', 'Ce-ar fi dacă'],
   ['rutine', 'Rutine: lunar, anual, la scăderi'],
-  ['date', 'Datele tale și siguranța (export, restaurare, mod discret)'],
+  ['date', 'Datele tale și siguranța (stare sistem, export, restaurare, mod discret)'],
   ['limite', 'Limite și ce nu face'],
   ['probleme', 'Probleme frecvente'],
 ];
@@ -315,6 +315,7 @@ const TOC = [
   <section class="inv-card gd" id="date">
     <h2 class="inv-h2">Datele tale și siguranța</h2>
     <ul>
+      <li><b>Stare sistem</b> (sus pe <a href="/vault/invest/date/#stare">Date și copii</a>): arată dacă actualizarea automată de seară a rulat (cursuri BNR, prețuri, istoric, alerte, rezumat lunar), ce preț are fiecare instrument și ce e-mailuri au plecat sau au eșuat. Verde = totul merge; galben = de verificat; roșu = problemă (de ex. n-a rulat 3 zile lucrătoare sau ultimul e-mail a eșuat). Fiecare problemă are dedesubt „Ce faci”. Când nu e verde apare și pe Panou, la „De verificat”. Doar citește, nu schimbă nimic.</li>
       <li>Datele stau în contul tău Cloudflare (R2), în dosarul <code>invest/</code>, care nu apare în Vault → Files și nu poate fi distribuit prin link.</li>
       <li>La fiecare salvare se păstrează automat o copie (ultimele 50 pentru fiecare document, 20 pentru fiecare instantaneu anual).</li>
       <li><b>Export</b>: <a href="/vault/invest/date/">Date și copii</a> → (opțional bifezi datele de piață — acolo sunt și prețurile manuale —, starea alertelor sau toate copiile) → „Descarcă exportul (.json)”. Fișierul nu e criptat: ține-l într-un loc sigur, nu în e-mail.</li>
