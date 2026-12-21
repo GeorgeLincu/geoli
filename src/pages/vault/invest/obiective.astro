@@ -1,0 +1,100 @@
+---
+import Invest from '../../../layouts/Invest.astro';
+import '../../../styles/invest-portfolio.css';
+import '../../../styles/invest-leads.css';
+import '../../../styles/invest-goals.css';
+import { GOAL_PRIORITIES } from '../../../lib/invest/types';
+import { GOAL_PRIORITY_LABEL } from '../../../lib/invest/goals';
+---
+<Invest title="Obiective" active="obiective">
+  <h1 class="inv-h1">Obiective financiare</h1>
+  <p class="inv-lead">Pentru ce strângi bani, până când și cu ce bani. Fiecare obiectiv arată cât ai deja din banii alocați, cât trebuie să pui pe lună ca să ajungi la timp și dacă ești pe drum bun. Nu se mută și nu se blochează niciun ban: alocarea e doar o socoteală.</p>
+
+  <section class="inv-card" aria-labelledby="glListTitle">
+    <div class="pf-row">
+      <h2 id="glListTitle" class="inv-h2">Obiective</h2>
+      <button type="button" class="inv-btn inv-btn--primary" id="glNew">+ Obiectiv nou</button>
+    </div>
+    <p class="inv-muted" id="glState">Se încarcă…</p>
+    <p class="inv-muted" id="glReturn"></p>
+    <div class="gl-list" id="glList"></div>
+  </section>
+
+  <section class="inv-card" id="glEditor" aria-labelledby="glEditTitle" hidden>
+    <h2 id="glEditTitle" class="inv-h2">Obiectiv</h2>
+    <form class="ld-form" id="glForm" novalidate>
+      <fieldset>
+        <legend>Ce și până când</legend>
+        <label class="ld-wide">Nume <input name="name" class="pf-input" maxlength="160" required autocomplete="off" placeholder="ex. Avans apartament" /></label>
+        <label>Termen <input name="targetDate" class="pf-input" type="date" required /></label>
+        <label>Prioritate <select name="priority" class="pf-input">{GOAL_PRIORITIES.map(p => <option value={p}>{GOAL_PRIORITY_LABEL[p]}</option>)}</select></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Suma țintă</legend>
+        <label class="ld-wide">De unde vine ținta
+          <select name="linkKind" class="pf-input">
+            <option value="">O scriu eu</option>
+            <option value="newBuild">Un proiect din Bloc nou</option>
+            <option value="lead">Un apartament din Lead-uri</option>
+          </select>
+        </label>
+        <label data-for="manual">Suma țintă (€, la data termenului) <input name="targetEur" class="pf-input" inputmode="decimal" autocomplete="off" /></label>
+        <label data-for="newBuild" class="ld-wide">Proiect <select name="projectId" class="pf-input"></select></label>
+        <label data-for="newBuild">Ce sumă
+          <select name="basis" class="pf-input">
+            <option value="beforeHandover">Banii plătiți înainte de predare</option>
+            <option value="down">Avansul total țintă</option>
+          </select>
+        </label>
+        <label data-for="lead" class="ld-wide">Apartament <select name="leadId" class="pf-input"></select></label>
+        <label data-for="lead">Avans (% din preț) <input name="pct" class="pf-input inv-plain" inputmode="decimal" placeholder="ex. 15" autocomplete="off" /></label>
+        <p class="gl-hint ld-wide" id="glTargetHint" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Banii alocați</legend>
+        <p class="gl-hint ld-wide">Scrie ce procent din fiecare sursă e pentru acest obiectiv (100 = toată suma). Gol = nimic. Valorile sunt cele de azi, în euro.</p>
+        <div class="gl-sources ld-wide" id="glSources"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cum crește</legend>
+        <label>Pun deoparte pe lună (€) <input name="monthly" class="pf-input" inputmode="decimal" autocomplete="off" placeholder="opțional" /></label>
+        <label>Randament propriu (%/an, nominal) <input name="ret" class="pf-input inv-plain" inputmode="decimal" autocomplete="off" placeholder="gol = cel din Plan" /></label>
+        <p class="gl-hint ld-wide">Pentru bani ținuți în cont sau depozit scrie dobânda lor; gol = randamentul real din Plan plus inflația din Plan.</p>
+        <label class="ld-wide">Notițe <textarea name="notes" class="pf-input" rows="2" maxlength="5000"></textarea></label>
+        <label class="pf-check gl-check"><input type="checkbox" name="done" /> Obiectiv încheiat (nu mai apare pe Panou)</label>
+      </fieldset>
+
+      <div class="pf-row ld-actions">
+        <div class="gl-btns">
+          <button type="submit" class="inv-btn inv-btn--primary">Salvează</button>
+          <button type="button" class="inv-btn" id="glCancel">Renunță</button>
+        </div>
+        <button type="button" class="inv-btn" id="glDelete">Șterge obiectivul</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="inv-card" aria-labelledby="glUseTitle">
+    <h2 id="glUseTitle" class="inv-h2">Cum sunt împărțiți banii</h2>
+    <p class="inv-muted" id="glUseState"></p>
+    <div class="pf-scroll"><table class="pf-table" id="glUse"></table></div>
+  </section>
+
+  <details class="inv-card plan-details">
+    <summary>Cum se calculează</summary>
+    <ul class="gl-notes">
+      <li><strong>Ai acum</strong> = procentul alocat × valoarea de azi a fiecărei surse (portofoliul din tranzacții și prețuri, restul din Avere netă), în euro.</li>
+      <li><strong>Ținta</strong> e suma de la data termenului. Dacă e legată de un proiect sau de un apartament, se actualizează singură când schimbi prețul acolo.</li>
+      <li><strong>Necesar pe lună</strong>: cât trebuie pus la sfârșitul fiecărei luni ca, împreună cu creșterea banilor de acum, să ajungi la țintă la termen. Creșterea folosește randamentul obiectivului sau, dacă lipsește, randamentul real din Plan transformat în nominal cu inflația din Plan.</li>
+      <li><strong>Pe drum bun</strong> = cu suma pe care o pui deoparte lunar ajungi la țintă (toleranță 0,5 %). Fără sumă lunară, doar creșterea banilor de acum contează.</li>
+      <li>Aceeași sursă poate fi împărțită între mai multe obiective; dacă procentele trec de 100 %, tabelul de mai sus te avertizează.</li>
+    </ul>
+  </details>
+</Invest>
+
+<script>
+  import '../../../scripts/invest/goals';
+</script>

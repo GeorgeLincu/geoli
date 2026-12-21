@@ -267,6 +267,29 @@ Did the daily cron (BNR rates, Yahoo prices, long history, e-mail alerts, monthl
 - Tested locally on 2026-12-21 with invented status files (owner 200; another admin → 404 on page and API; 375 px; dark; no console errors).
   Not tested: the real cron and e-mail on Cloudflare — this card is the first place to see them.
 
+## Obiective financiare (wave 2, item 5)
+Money with a deadline (a down payment, a car): how much is already there, how much per month is needed, on track or not.
+- **Page** `/vault/invest/obiective/` (nav Planuri after Plan; linked from the Plan page): `obiective.astro`, `src/scripts/invest/goals.ts`,
+  `src/styles/invest-goals.css`. One card per goal (status badge, progress bar, numbers, small chart of the expected path vs the target),
+  editor below the list, „Cum sunt împărțiți banii” table (allocated share per source, warnings), „Cum se calculează”.
+  `?id=<goal>` opens a goal (used by the Panou card).
+- **Data** `data.json` `goals` (`FinancialGoal`, validator in `validate.ts`): name, `targetEur` or `link`, `targetDate`, `priority`,
+  `sources[]` = `{ key, share }` with key `portfolio` (all portfolio accounts except Pillar 2/3), `acc:<id>`, `inst:<instrumentId>`
+  (every account), `asset:<netWorth asset id>`; optional `monthly` (planned EUR/month), `ret` (own nominal return), `done`, `notes`.
+  `link` = `{ kind: 'newBuild', id, basis: 'beforeHandover' | 'down' }` (from `newBuildCalc`: tranches before handover, or `downTotal` ×
+  price with VAT) or `{ kind: 'lead', id, pct }` (pct × negotiated price, else asking price).
+- **Logic** `src/lib/invest/goals.ts` (tested, `goals.test.ts`, invented data): `goalTarget`, `goalSourceOptions` (values from
+  `netWorthAt` + `valuePortfolio`, today, EUR), `goalCurrent`, `sourceUsage` (> 100 % per source, portfolio/account overlap),
+  `planGoalReturn` (plan's real return — override or allocation — made nominal with the plan's inflation), `goalRequiredMonthly`,
+  `goalValueAfter`, `goalPath`, `goalStatus` (done / reached / on_track / behind / overdue / no_target; on track = projected with the
+  planned monthly amount ≥ target − 0.5 %), `sortGoals`, `nearestGoals`. Targets are nominal (EUR of the target date), so growth is
+  nominal; monthly compounding with contributions at month end (the Plan's `requiredMonthly` works in whole years, too coarse for
+  goals a few months away).
+- **Panou** card „Obiective apropiate” (`goals-card.ts`, shared loader `goals-data.ts`): the 3 nearest open goals; hidden when none.
+- Nothing is moved, reserved or deducted elsewhere: allocation is bookkeeping only.
+- Tested locally on 2026-12-21 with invented data (owner: list, editor, linked targets, save, Panou card; another e-mail → 404 on page, Panou
+  and API; 375 px; dark; no console errors). Not tested on Cloudflare with George's real data.
+
 ## Imobiliare
 Page `/vault/invest/imobiliare/` (nav Planuri): `src/pages/vault/invest/imobiliare.astro`, `src/scripts/invest/realestate.ts` (state, editor,
 legal rules, net-worth link) and `realestate-view.ts` (results, charts, table, comparison), CSS `src/styles/invest-realestate.css`.

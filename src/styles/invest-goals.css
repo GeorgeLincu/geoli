@@ -1,0 +1,44 @@
+/* Financial goals (/vault/invest/obiective/) and the Panou card */
+
+.gl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 0.9rem; margin-top: 0.5rem; }
+.gl-card { display: grid; gap: 0.55rem; align-content: start; padding: 0.9rem 1rem; border-radius: 12px; border: 1px solid var(--border-h); background: var(--surface); min-width: 0; }
+.gl-card--done { opacity: 0.7; }
+.gl-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.gl-card__title { font-size: 1.05rem; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+.gl-meta { margin: 0; font-size: 0.85rem; color: var(--text-muted); }
+.gl-bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.gl-bar > span { display: block; height: 100%; background: var(--indigo); }
+.gl-calc { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 0.5rem; }
+.gl-calc dd { font-size: 1rem; overflow-wrap: anywhere; }
+.gl-calc > div { background: var(--surface-2); }
+.gl-calc dd small { display: block; font-size: 0.75rem; font-weight: 400; color: var(--text-muted); }
+.gl-chart { height: 200px; }
+.gl-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.gl-notes-text { margin: 0; font-size: 0.88rem; color: var(--text-muted); white-space: pre-line; }
+.gl-warn { margin: 0; font-size: 0.88rem; color: var(--warn-text); }
+.gl-hint { margin: 0; font-size: 0.82rem; color: var(--text-muted); }
+.gl-notes { padding-left: 1.25rem; list-style: disc; display: grid; gap: 0.4rem; margin-top: 0.5rem; }
+
+.gl-badge { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.78rem; background: var(--surface-2); white-space: nowrap; color: var(--text-muted); }
+.gl-badge--on_track, .gl-badge--reached { color: var(--ok-text); }
+.gl-badge--behind { color: var(--warn-text); }
+.gl-badge--overdue, .gl-badge--no_target { color: var(--err-text); }
+
+.ld-form label[hidden], .ld-form [hidden] { display: none; }
+.gl-sources { display: grid; gap: 0.35rem; }
+.gl-src__group { margin: 0.5rem 0 0; font-weight: 600; font-size: 0.85rem; color: var(--text); }
+.ld-form label.gl-src { display: grid; grid-template-columns: 1fr 7rem; align-items: center; gap: 0.75rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; color: var(--text); }
+.gl-src__name { min-width: 0; overflow-wrap: anywhere; }
+.gl-src__name small { display: block; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.gl-src__in { display: flex; align-items: center; gap: 0.3rem; color: var(--text-muted); }
+.ld-form .gl-src__in .pf-input { width: 100%; text-align: right; }
+.gl-check { grid-column: 1 / -1; }
+.gl-over td { color: var(--warn-text); }
+
+/* Panou card */
+.db-goals__list { display: grid; gap: 0.75rem; list-style: none; padding: 0; margin: 0.25rem 0 0.75rem; }
+.db-goals__item { display: grid; gap: 0.3rem; }
+.db-goals__row { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; align-items: baseline; }
+.db-goals__row a { color: var(--text); font-weight: 600; text-decoration: none; }
+.db-goals__row a:hover { text-decoration: underline; }
+.db-goals__sub { font-size: 0.82rem; color: var(--text-muted); }
