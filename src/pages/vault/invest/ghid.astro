@@ -8,6 +8,7 @@ const TOC = [
   ['acces', 'Cum intri'],
   ['start', 'Primii pași (în ordine)'],
   ['harta', 'Harta secțiunilor'],
+  ['scurtaturi', 'Scurtături: căutare, + Tranzacție, EUR/RON'],
   ['panou', 'Panou'],
   ['portofoliu', 'Portofoliu'],
   ['import', 'Import tranzacții (CSV)'],
@@ -49,7 +50,7 @@ const TOC = [
       <li><b>Direct</b>: <code>geoli.eu/vault/invest/</code>.</li>
       <li><b>Login</b>: Cloudflare îți cere adresa de e-mail și îți trimite un cod. Merge doar cu <b>george.lincu@gmail.com</b>; oricine altcineva (inclusiv Madalina) primește „Not found”.</li>
       <li><b>Pe telefon</b>: deschizi pagina în browser → meniul browserului → „Adaugă pe ecranul principal”. Se deschide ca o aplicație. Pe iPhone îți cere o dată login-ul în interiorul aplicației.</li>
-      <li><b>Sus în dreapta</b>: <b>Ghid</b> (pagina asta), <b>Vault</b> (fișierele tale), <b>Temă</b> (luminos / întunecat), <b>Ieșire</b> (logout).</li>
+      <li><b>Sus în dreapta</b>: <b>Caută</b> (vezi <a href="#scurtaturi">Scurtături</a>), <b>+ Tranzacție</b>, <b>EUR/RON</b>, <b>Discret</b>, <b>Temă</b> (luminos / întunecat), <b>Ghid</b> (pagina asta), <b>Vault</b> (fișierele tale), <b>Ieșire</b> (logout). Pe telefon, Ghid, Vault și Ieșire sunt în meniul „Secțiune” → „Mai mult”.</li>
     </ul>
   </section>
 
@@ -73,7 +74,7 @@ const TOC = [
 
   <section class="inv-card gd" id="harta">
     <h2 class="inv-h2">Harta secțiunilor</h2>
-    <p>Meniul are cinci grupe. Pe telefon apare ca „Secțiune: …”. Sus, lângă „Temă”, butonul <b>Discret</b> ascunde sumele.</p>
+    <p>Meniul are patru grupe; paginile folosite mai rar (Lead-uri, Bloc nou, Jurnal, Costuri, Ce-ar fi dacă, Date și copii, Import CSV, Ghid) sunt sub <b>„Mai mult”</b>, la capătul meniului. Pe telefon meniul apare ca „Secțiune: …”, cu „Mai mult” jos. Sus, lângă „Temă”, butonul <b>Discret</b> ascunde sumele.</p>
     <div class="gd-scroll"><table class="gd-table">
       <thead><tr><th scope="col">Grupa</th><th scope="col">Pagina</th><th scope="col">La ce folosește</th></tr></thead>
       <tbody>
@@ -97,6 +98,16 @@ const TOC = [
         <tr><td>Date</td><td><a href="/vault/invest/date/">Date și copii</a></td><td>Export, restaurare, copii de siguranță automate</td></tr>
       </tbody>
     </table></div>
+  </section>
+
+  <section class="inv-card gd" id="scurtaturi">
+    <h2 class="inv-h2">Scurtături: căutare, + Tranzacție, EUR/RON</h2>
+    <ul>
+      <li><b>Caută o pagină</b>: <kbd>Ctrl</kbd>+<kbd>K</kbd> (pe Mac <kbd>Cmd</kbd>+<kbd>K</kbd>) sau tasta <kbd>/</kbd>, ori butonul <b>Caută</b> sus. Scrii câteva litere (merge și fără diacritice: „avere neta”, „cass”, „dividende”), alegi cu săgețile și apeși <kbd>Enter</kbd>, sau atingi rezultatul. <kbd>Esc</kbd> închide. Tot de aici: „+ Tranzacție nouă”, „Arată sumele în RON/EUR”, „Mod discret”, „Schimbă tema”.</li>
+      <li><b>+ Tranzacție</b> (sus; pe telefon e butonul rotund <b>+</b> din dreapta jos): un formular scurt cu data, tipul, contul, instrumentul (scrii tickerul sau numele și alegi din listă; dedesubt vezi ce instrument a fost recunoscut), cantitatea și prețul (sau suma, la dividende/dobânzi/depuneri), comisionul și moneda. Se verifică la fel ca în Portofoliu → Tranzacții și se salvează imediat. Poți adăuga mai multe la rând; când închizi, pagina se reîncarcă și arată tranzacțiile noi. Transferurile, impozitul reținut și notele le pui tot din Portofoliu → Tranzacții.</li>
+      <li><b>EUR / RON</b>: butonul de sus schimbă moneda sumelor principale și o ține minte pe acest dispozitiv. Urmează alegerea: <b>Panou</b> (avere netă, portofoliu, „din …” la Progres FI), <b>Portofoliu</b> (sumarul de sus: valoarea în moneda aleasă apare prima, câștigul nerealizat) și <b>Avere netă</b> (sumarul de sus și graficul „Evoluție în timp”; butoanele EUR/RON de lângă grafic schimbă tot alegerea generală). Restul paginilor rămân cum erau (de ex. taxele sunt mereu în lei). Conversia folosește cursul BNR pe care îl folosește deja pagina; datele salvate nu se schimbă.</li>
+      <li><b>Graficele</b> se încarcă doar când ajungi la ele pe pagină, așa că paginile se deschid mai repede (mai ales pe telefon). Un grafic poate apărea cu o clipă după ce îl vezi.</li>
+    </ul>
   </section>
 
   <section class="inv-card gd" id="panou">

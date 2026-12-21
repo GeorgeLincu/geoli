@@ -1,5 +1,6 @@
 // /vault/invest/avere/ — full net worth. Logic in src/lib/invest/networth.ts; this file loads, renders and saves.
 import { loadDoc, saveDoc, loadMarket, type Loaded } from './api';
+import { displayCurrency, onCurrencyChange, setDisplayCurrency } from './currency';
 import { mountChart, axisStyle, type ChartTheme } from './charts';
 import { toast } from './common';
 import { todayIso, fmtDate } from './dom';
@@ -543,12 +544,16 @@ function initForms() {
     }
   });
 
+  // The chart's EUR/RON buttons follow the header's display currency (and set it: one choice per device)
+  const syncCur = (c: 'EUR' | 'RON') => {
+    chartCur = c;
+    for (const x of document.querySelectorAll<HTMLButtonElement>('[data-cur]')) x.setAttribute('aria-pressed', String(x.dataset.cur === c));
+    timeChart.update();
+  };
+  syncCur(displayCurrency());
+  onCurrencyChange(syncCur);
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-cur]')) {
-    b.addEventListener('click', () => {
-      chartCur = b.dataset.cur as 'EUR' | 'RON';
-      for (const x of document.querySelectorAll<HTMLButtonElement>('[data-cur]')) x.setAttribute('aria-pressed', String(x === b));
-      timeChart.update();
-    });
+    b.addEventListener('click', () => setDisplayCurrency(b.dataset.cur === 'RON' ? 'RON' : 'EUR'));
   }
 }
 
