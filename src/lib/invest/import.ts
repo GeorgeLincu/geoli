@@ -180,7 +180,7 @@ export function parseDate(raw: string | undefined, order: ImportPreset['dateOrde
 // ─── 3. Presets ───
 
 /** Default words for the type column, English and Romanian (with and without diacritics). Lower-case keys. */
-export const DEFAULT_TYPE_MAP: Record<string, TxType | 'skip'> = {
+export const DEFAULT_TYPE_MAP: Record<string, TxType | 'skip' | 'withholding'> = {
   buy: 'buy', bought: 'buy', 'cumpărare': 'buy', cumparare: 'buy', 'cumpărat': 'buy', cumparat: 'buy', b: 'buy',
   sell: 'sell', sold: 'sell', 'vânzare': 'sell', vanzare: 'sell', 'vândut': 'sell', vandut: 'sell', s: 'sell',
   dividend: 'dividend', dividends: 'dividend', dividende: 'dividend',
@@ -260,6 +260,23 @@ export const BUILTIN_PRESETS: BuiltinPreset[] = [
     typeFromSign: true,
   },
   {
+    id: 'builtin-ibkr-flex-cash',
+    builtin: true,
+    verified: false,
+    name: 'Interactive Brokers — Flex Query „Cash Transactions” (CSV)',
+    doc: 'Flex Query cu secțiunea Cash Transactions, format CSV, câmpurile ClientAccountID, CurrencyPrimary, Symbol, Description, ISIN, SettleDate, Amount, Type. Dividendele (și „Payment in Lieu”) devin Dividend; rândurile „Withholding Tax” se adaugă ca impozit reținut la dividendul lor (aceeași zi ±10, același instrument), din fișier sau deja înregistrat; dobânzile de la broker devin Dobândă, comisioanele Comision. Depunerile/retragerile sunt ignorate implicit (le poți asocia la pasul 2). Asociază o singură dată contul IB (ClientAccountID).',
+    delimiter: ',', decimal: '.', dateOrder: 'ymd',
+    columns: {
+      account: 'ClientAccountID', date: 'SettleDate', ticker: 'Symbol', name: 'Description', isin: 'ISIN',
+      currency: 'CurrencyPrimary', type: 'Type', amount: 'Amount',
+    },
+    typeMap: {
+      dividends: 'dividend', 'payment in lieu of dividends': 'dividend', 'withholding tax': 'withholding',
+      'broker interest received': 'interest', 'bond interest received': 'interest', 'broker interest paid': 'fee',
+      'other fees': 'fee', 'commission adjustments': 'fee', 'deposits/withdrawals': 'skip', 'deposits & withdrawals': 'skip',
+    },
+  },
+  {
     id: 'builtin-tradeville-orders',
     builtin: true,
     verified: false,
@@ -329,6 +346,10 @@ export interface InstrumentProposal {
 export type RowStatus = 'new' | 'duplicate' | 'error' | 'skipped';
 
 export interface PreviewRow {
+  /** Withholding-tax row merged into an existing dividend transaction (its id) */
+  mergeInto?: string;
+  /** Tax to add to that transaction (negative = refund) */
+  withheldDelta?: number;
   line: number;
   status: RowStatus;
   /** Why the row is an error / skipped / duplicate (Romanian, for the page) */
@@ -389,7 +410,7 @@ export function missingColumns(table: Table, preset: ImportPreset): ImportField[
     .map(([f]) => f);
 }
 
-function resolveType(ctx: Ctx, cells: string[], qty: number | undefined): TxType | 'skip' | null {
+function resolveType(ctx: Ctx, cells: string[], qty: number | undefined): TxType | 'skip' | 'withholding' | null {
   const raw = norm(get(ctx, cells, 'type'));
   if (raw) {
     const mapped = ctx.preset.typeMap[raw];
@@ -420,7 +441,8 @@ export function findNewInstruments(table: Table, preset: ImportPreset, data: Pic
     const key = instrumentKey(ref);
     if (!key || matchInstrument(ref, data.instruments)) continue;
     const type = resolveType(ctx, r.cells, parseNumber(get(ctx, r.cells, 'quantity'), preset.decimal));
-    if (!type || type === 'skip' || usesAmount(type) && type !== 'dividend' && type !== 'interest') continue;
+    if (!type || type === 'skip' || (type !== 'withholding' && usesAmount(type) && type !== 'dividend' && type !== 'interest')) continue;
+    if (type === 'interest' && !ref.ticker && !ref.isin) continue;
     // Rows skipped by the status filter (cancelled / expired orders) don't propose instruments
     if (ctx.col.status !== undefined && preset.statusKeep?.length && !preset.statusKeep.includes(norm(get(ctx, r.cells, 'status')))) continue;
     const p = out.get(key);
@@ -468,6 +490,7 @@ export function buildPreview(
     existing.set(k, [...(existing.get(k) ?? []), t.id]);
   }
 
+  const withholdings: { row: PreviewRow; tx: Omit<Transaction, 'id'>; tax: number }[] = [];
   for (const r of table.rows) {
     const cells = r.cells;
     const reasons: string[] = [];
@@ -476,7 +499,10 @@ export function buildPreview(
     const dec = preset.decimal;
 
     const rawQty = parseNumber(get(ctx, cells, 'quantity'), dec);
-    const type = resolveType(ctx, cells, rawQty);
+    const resolved = resolveType(ctx, cells, rawQty);
+    // A withholding-tax row is read like a dividend, then attached to its dividend after the loop
+    const isWithholding = resolved === 'withholding';
+    const type = isWithholding ? 'dividend' : resolved;
     const typeText = get(ctx, cells, 'type');
     if (type === 'skip') { out.status = 'skipped'; reasons.push(`tipul „${typeText}” e marcat „ignoră”`); continue; }
     if (ctx.col.status !== undefined && preset.statusKeep?.length) {
@@ -506,7 +532,9 @@ export function buildPreview(
       : 'nu e ales un cont (pasul 2: alege coloana „Cont” sau contul implicit)');
 
     const ref = rowRef(ctx, cells);
-    const inst = instrumentKey(ref) ? matchInstrument(ref, instruments) : undefined;
+    // Broker interest / fees with only a description (no ticker, no ISIN) belong to the account, not to an instrument
+    const accountLevel = (type === 'interest' || type === 'fee') && !ref.ticker && !ref.isin;
+    const inst = instrumentKey(ref) && !accountLevel ? matchInstrument(ref, instruments) : undefined;
 
     const curText = get(ctx, cells, 'currency').toUpperCase();
     let currency: Currency | undefined;
@@ -554,6 +582,10 @@ export function buildPreview(
     if (note) tx.note = (tx.note ? `${note} · ${tx.note}` : note).slice(0, 500);
     if (reasons.length) continue;
 
+    if (isWithholding) {
+      withholdings.push({ row: out, tx, tax: -(nums.amount ?? 0) });
+      continue;
+    }
     out.tx = tx;
     if (tx.instrumentId && newIds.has(tx.instrumentId)) out.newInstrumentKey = newInstruments.find(i => i.id === tx.instrumentId)!.key;
     const k = dupKey(tx);
@@ -565,9 +597,52 @@ export function buildPreview(
     } else out.status = 'new';
   }
 
+  attachWithholdings(withholdings, rows, data.transactions);
   const counts: Record<RowStatus, number> = { new: 0, duplicate: 0, error: 0, skipped: 0 };
   for (const r of rows) counts[r.status]++;
   return { rows, counts };
+}
+
+const daysBetween = (a: string, b: string) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
+
+/**
+ * Brokers like Interactive Brokers report the tax withheld on a dividend as a separate row. Each such row is
+ * added to the nearest dividend (same account, instrument and currency, within 10 days): first one in the same
+ * file, else one already in the ledger. A positive amount on such a row is a refund and lowers the tax.
+ */
+function attachWithholdings(list: { row: PreviewRow; tx: Omit<Transaction, 'id'>; tax: number }[], rows: PreviewRow[], existing: readonly Transaction[]) {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  for (const w of list) {
+    const same = (t: Pick<Transaction, 'type' | 'accountId' | 'instrumentId' | 'currency' | 'date'>) =>
+      t.type === 'dividend' && t.accountId === w.tx.accountId && t.instrumentId === w.tx.instrumentId && t.currency === w.tx.currency && daysBetween(t.date, w.tx.date) <= 10;
+    const inFile = rows.filter(r => r.tx && r !== w.row && same(r.tx)).sort((a, b) => daysBetween(a.tx!.date, w.tx.date) - daysBetween(b.tx!.date, w.tx.date))[0];
+    if (inFile?.status === 'new') {
+      inFile.tx!.withheldTax = r2((inFile.tx!.withheldTax ?? 0) + w.tax);
+      if (!(inFile.tx!.withheldTax > 0)) delete inFile.tx!.withheldTax;
+      w.row.status = 'skipped';
+      w.row.reasons.push(`impozit reținut ${r2(w.tax)} ${w.tx.currency}, adăugat la dividendul din rândul ${inFile.line}`);
+      continue;
+    }
+    // The dividend is already in the ledger (a duplicate row in this file, or imported earlier)
+    const target = inFile?.duplicateOf ? existing.find(t => t.id === inFile.duplicateOf)
+      : existing.filter(same).sort((a, b) => daysBetween(a.date, w.tx.date) - daysBetween(b.date, w.tx.date))[0];
+    if (!target) {
+      w.row.status = 'error';
+      w.row.reasons.push('impozit reținut fără dividend: nu există dividendul (același cont, instrument și monedă, ±10 zile) nici în fișier, nici în registru');
+      continue;
+    }
+    if (target.withheldTax !== undefined && target.withheldTax > 0) {
+      w.row.status = 'duplicate';
+      w.row.duplicateOf = target.id;
+      w.row.reasons.push(`dividendul din ${target.date} are deja impozit reținut (${target.withheldTax} ${target.currency})`);
+      continue;
+    }
+    w.row.status = 'new';
+    w.row.mergeInto = target.id;
+    w.row.withheldDelta = r2(w.tax);
+    w.row.tx = { ...w.tx, amount: Math.abs(w.tax), withheldTax: undefined };
+    w.row.reasons.push(`se adaugă ca impozit reținut la dividendul din ${target.date} deja înregistrat`);
+  }
 }
 
 /**
@@ -580,14 +655,23 @@ export function applyImport(
   include: Set<number>,
   newInstruments: (Instrument & { key: string })[],
   newId: () => string,
-): { data: InvestData; added: number; instrumentsAdded: number } {
+): { data: InvestData; added: number; instrumentsAdded: number; updated: number } {
   const next = structuredClone(data);
-  const chosen = preview.rows.filter(r => r.tx && include.has(r.line) && (r.status === 'new' || r.status === 'duplicate'));
+  // Withholding rows that update a dividend already in the ledger
+  let updated = 0;
+  for (const r of preview.rows.filter(x => x.mergeInto && include.has(x.line) && x.status === 'new')) {
+    const t = next.transactions.find(x => x.id === r.mergeInto);
+    if (!t) continue;
+    const tax = Math.round(((t.withheldTax ?? 0) + (r.withheldDelta ?? 0)) * 100) / 100;
+    if (tax > 0) t.withheldTax = tax; else delete t.withheldTax;
+    updated++;
+  }
+  const chosen = preview.rows.filter(r => r.tx && !r.mergeInto && include.has(r.line) && (r.status === 'new' || r.status === 'duplicate'));
   const usedIds = new Set(chosen.map(r => r.tx!.instrumentId).filter(Boolean));
   const toAdd = newInstruments.filter(i => usedIds.has(i.id) && !next.instruments.some(x => x.id === i.id));
   for (const { key: _key, ...inst } of toAdd) next.instruments.push(clean(inst));
   for (const r of chosen) next.transactions.push(clean({ id: newId(), ...r.tx! }));
-  return { data: next, added: chosen.length, instrumentsAdded: toAdd.length };
+  return { data: next, added: chosen.length, instrumentsAdded: toAdd.length, updated };
 }
 
 /** Drops undefined keys so the strict validator doesn't reject them. */

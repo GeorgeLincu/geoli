@@ -134,7 +134,7 @@ const importPreset = record({
   id: [id, true], name: [str(120), true], delimiter: [oneOf(['auto', ',', ';', '	']), true],
   decimal: [oneOf(['auto', ',', '.']), true], dateOrder: [oneOf(['dmy', 'mdy', 'ymd']), true],
   headerRow: [num, false], columns: [importColumns, true],
-  typeMap: [strMap(oneOf([...TX_TYPES, 'skip'])), true], typeFromSign: [bool, false],
+  typeMap: [strMap(oneOf([...TX_TYPES, 'skip', 'withholding'])), true], typeFromSign: [bool, false],
   accountMap: [strMap(id), false], defaultAccountId: [id, false], defaultCurrency: [oneOf(CURRENCIES), false],
   statusKeep: [list(str(80), 50), false], priceFromAmount: [bool, false],
 });
