@@ -6,6 +6,7 @@ import { ACCOUNT_TYPE_LABEL } from '../../../lib/invest/labels';
 
 const TABS = [
   ['calcul', 'Calcul pe an'],
+  ['anul', 'Anul acesta'],
   ['fisa', 'Fișă Declarația Unică'],
   ['estimare', 'Estimare vânzare'],
   ['reguli', 'Parametri fiscali'],
@@ -64,6 +65,52 @@ const TABS = [
 
     <h3 class="pf-h3">Dividende și dobânzi în anul selectat</h3>
     <div class="pf-scroll"><table class="pf-table" id="incomeTable"></table></div>
+  </section>
+
+  <!-- ─── Current year so far (year-end planning) ─── -->
+  <section class="inv-card pf-panel" role="tabpanel" id="panel-anul" aria-labelledby="tab-anul" hidden>
+    <h2 class="inv-h2" id="planTitle">Anul acesta, până azi</h2>
+    <p class="tx-disclaimer"><strong>Informativ.</strong> Cifre calculate din ce ai realizat de la 1 ianuarie până azi, cu parametrii fiscali actuali. Nu sunt recomandări: arată doar ce s-ar întâmpla cu impozitul și CASS. Valorile marcate „neconfirmat” depind de parametri pe care nu i-ai verificat încă.</p>
+    <p class="tx-status" id="planStatus" hidden></p>
+    <dl class="inv-stats">
+      <div><dt>Declarația Unică estimată (impozit + CASS)</dt><dd data-plan="payable">—</dd></div>
+      <div><dt>din care impozit</dt><dd data-plan="tax">—</dd></div>
+      <div><dt>din care CASS</dt><dd data-plan="cass">—</dd></div>
+      <div><dt>Reținut deja la sursă / credit</dt><dd data-plan="withheld">—</dd></div>
+      <div><dt>Până la următorul prag CASS</dt><dd data-plan="toNext">—</dd></div>
+      <div><dt>Termen declarație</dt><dd data-plan="deadline">—</dd></div>
+    </dl>
+
+    <h3 class="pf-h3">Venituri realizate pe categorii (RON)</h3>
+    <div class="tx-unconf" data-unconf="income" hidden></div>
+    <div class="pf-scroll"><table class="pf-table" id="planCatTable"></table></div>
+
+    <h3 class="pf-h3">CASS: pragul atins și următorul</h3>
+    <div class="tx-unconf" data-unconf="cass" hidden></div>
+    <p class="inv-muted" id="planCassText"></p>
+    <div class="pf-scroll"><table class="pf-table" id="planCassTable"></table></div>
+
+    <h3 class="pf-h3">Pierderi reportate din anii trecuți (broker străin)</h3>
+    <div class="tx-unconf" data-unconf="losses" hidden></div>
+    <div class="pf-scroll"><table class="pf-table" id="planLossTable"></table></div>
+
+    <h3 class="pf-h3">Pierderi nerealizate la brokerul străin</h3>
+    <div class="tx-unconf" data-unconf="unrealized" hidden></div>
+    <p class="inv-muted">Pozițiile deschise azi care sunt sub costul lor fiscal (cost mediu ponderat, în lei). Coloanele „Impozit” și „CASS” arată cu cât s-ar schimba suma de plată pentru anul curent dacă doar acea poziție ar fi vândută azi, la prețul de azi. Doar aritmetică, nu o sugestie de vânzare.</p>
+    <div class="pf-scroll"><table class="pf-table" id="planUnrealTable"></table></div>
+    <p class="inv-muted" id="planOffsetText"></p>
+
+    <h3 class="pf-h3">Cardul de pe Panou</h3>
+    <p class="inv-muted">Cardul „Taxe: anul acesta” apare pe Panou în noiembrie și decembrie, și oricând baza CASS e mai aproape de pragul următor decât distanța de mai jos.</p>
+    <form class="pf-form" id="planForm" novalidate>
+      <label>Distanța până la pragul CASS care afișează cardul (lei; 0 = doar în noiembrie–decembrie)
+        <input name="cassAlertRon" inputmode="decimal" class="pf-input" autocomplete="off" />
+      </label>
+      <div class="pf-actions">
+        <button type="submit" class="inv-btn inv-btn--primary">Salvează</button>
+        <span class="inv-muted" id="planSaved"></span>
+      </div>
+    </form>
   </section>
 
   <!-- ─── Printable sheet ─── -->

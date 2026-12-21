@@ -276,6 +276,7 @@ const taxParams: Check = (v, p, e) => {
 const taxRules = record({
   version: [versionCheck, true],
   years: [list(record({ year: [num, true], confirmed: [bool, true], params: [taxParams, true] }), 200), true],
+  planning: [record({ cassAlertRon: [range(0, 1e9), false] }), false],
 });
 
 const ipsSections: Check = (v, p, e) => {

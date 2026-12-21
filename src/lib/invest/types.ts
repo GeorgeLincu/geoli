@@ -410,6 +410,13 @@ export interface TaxRuleSet {
 export interface TaxRules {
   version: typeof SCHEMA_VERSION;
   years: TaxRuleSet[];
+  /** Year-end planning options (Taxe → Anul acesta, dashboard card) */
+  planning?: TaxPlanningSettings;
+}
+
+export interface TaxPlanningSettings {
+  /** Show the dashboard card outside November–December when the CASS base is this close (RON) to the next threshold; 0 = off */
+  cassAlertRon?: number;
 }
 
 /** One "extra buy on a market drop" rule: when the reference is `dropPct` below its high, do `action`. */
