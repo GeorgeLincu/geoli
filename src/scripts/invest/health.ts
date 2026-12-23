@@ -3,6 +3,7 @@
 import { fmtDateTime } from './common';
 import { h, fmtDate } from './dom';
 import type { HealthReport, HealthLevel, HealthArea, PriceKind, EmailKind } from '../../lib/invest/health';
+import { apiFetch } from './api-fetch';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -107,7 +108,7 @@ async function load() {
   const btn = $<HTMLButtonElement>('hsReload');
   btn.disabled = true;
   try {
-    const res = await fetch('/vault/api/invest/health', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    const res = await apiFetch('/vault/api/invest/health', { headers: { Accept: 'application/json' }, cache: 'no-store' });
     if (!res.ok) throw new Error(res.status === 404 ? 'Sesiunea a expirat sau nu ai acces. Reîncarcă pagina.' : `Eroare ${res.status}`);
     render((await res.json()) as HealthReport);
   } catch (e) {

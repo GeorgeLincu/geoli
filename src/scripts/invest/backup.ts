@@ -3,6 +3,7 @@
 import { toast, fmtDateTime } from './common';
 import { h } from './dom';
 import type { PreviewEntry, RestorePlan } from '../../lib/invest/backup';
+import { apiFetch } from './api-fetch';
 
 interface ListResponse {
   groups: Record<string, { files: number; bytes: number }>;
@@ -21,7 +22,7 @@ const STATUS: Record<PreviewEntry['status'], string> = {
 };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/vault/api/invest/backup${path}`, { cache: 'no-store', ...init });
+  const res = await apiFetch(`/vault/api/invest/backup${path}`, { cache: 'no-store', ...init });
   const body = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
     const msg = res.status === 404 && !body.error ? 'Sesiunea a expirat sau nu ai acces. Reîncarcă pagina.' : body.error || `Eroare ${res.status}`;

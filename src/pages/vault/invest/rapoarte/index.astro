@@ -66,6 +66,29 @@ import '../../../../styles/invest-reports.css';
     <h2 id="rpChartTitle" class="inv-h2">Valoarea la sfârșitul fiecărui an</h2>
     <div class="inv-chart" id="rpYearsChart" role="img" aria-label="Valoarea portofoliului la sfârșitul fiecărui an, față de contribuțiile nete cumulate"></div>
   </section>
+
+  <section class="inv-card" aria-labelledby="rpRetTitle" id="rpRetCard" hidden>
+    <h2 id="rpRetTitle" class="inv-h2">Randamentul fiecărui an</h2>
+    <div class="inv-chart" id="rpRetChart" role="img" aria-label="Randamentul portofoliului în fiecare an (TWR), față de indicele de referință"></div>
+    <p class="rp-note">TWR = randamentul investițiilor, fără efectul banilor depuși sau retrași. XIRR (în tabelul de sus) ține cont și de momentul depunerilor. Anul în curs e marcat cu *, până la ultima evaluare. Detaliile fiecărui an sunt în pagina anului (click pe an în tabel).</p>
+  </section>
+
+  <section class="inv-card" aria-labelledby="rpAlTitle" id="rpAlCard" hidden>
+    <div class="rp-head">
+      <h2 id="rpAlTitle" class="inv-h2">Alocarea la sfârșitul fiecărui an</h2>
+      <label class="rp-al-by">După
+        <select id="rpAlBy">
+          <option value="class">clase de active</option>
+          <option value="region">regiuni</option>
+          <option value="account">conturi</option>
+          <option value="instrument">instrumente</option>
+        </select>
+      </label>
+    </div>
+    <div class="inv-chart" id="rpAlChart" role="img" aria-label="Ponderile din portofoliu la 31 decembrie în fiecare an"></div>
+    <div class="rp-table-wrap"><table class="rp-table" id="rpAlTable"></table></div>
+    <p class="rp-note">Ponderi din valoarea portofoliului (fără Pilon 2/3) la 31 decembrie, la prețurile și cursurile BNR de atunci. Pozițiile fără preț în acea zi sunt la cost.</p>
+  </section>
 </Invest>
 
 <script>

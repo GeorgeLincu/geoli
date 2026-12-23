@@ -560,3 +560,48 @@ export function benchmarkReturn(inst: Instrument | undefined, src: ValueSources,
   if (e0 === null || e1 === null || !(e0 > 0)) return null;
   return { ret: e1 / e0 - 1, startDate: p0.date, endDate: p1.date, startEur: e0, endEur: e1 };
 }
+
+// ───────────── Allocation at the end of every year ─────────────
+
+export type AllocationBy = 'class' | 'region' | 'account' | 'instrument';
+
+export interface YearAllocation {
+  year: number;
+  date: string;
+  /** Whole year finished (else: the latest valuation of the current year) */
+  complete: boolean;
+  totalEur: number;
+  /** key → EUR value */
+  values: Record<string, number>;
+}
+
+/**
+ * Allocation of the report portfolio (no Pillar 2/3) at each 31 December, plus the latest point for the year in
+ * progress. Keys: asset class, region, account id, or instrument id (cash as `cash:<currency>`).
+ * Keys are ordered by their share in the most recent year (largest first). Holdings without an EUR value are left out.
+ */
+export function allocationByYear(history: Pick<History, 'points' | 'to'>, years: readonly number[], by: AllocationBy): { keys: string[]; rows: YearAllocation[] } {
+  const keyOf = (h: Holding) => by === 'class' ? h.assetClass : by === 'region' ? h.region : by === 'account' ? h.accountId
+    : h.instrumentId ?? `cash:${h.currency}`;
+  const rows: YearAllocation[] = [];
+  for (const y of [...years].sort((a, b) => a - b)) {
+    const complete = yearEnd(y) <= history.to;
+    const point = complete
+      ? history.points.find(p => p.date === yearEnd(y))
+      : [...history.points].reverse().find(p => p.date.startsWith(`${y}-`));
+    if (!point) continue;
+    const values: Record<string, number> = {};
+    let totalEur = 0;
+    for (const h of point.holdings) {
+      if (h.valueEur === null || !(h.valueEur > 0)) continue;
+      const k = keyOf(h);
+      values[k] = (values[k] ?? 0) + h.valueEur;
+      totalEur += h.valueEur;
+    }
+    rows.push({ year: y, date: point.date, complete, totalEur, values });
+  }
+  const last = rows.at(-1);
+  const all = new Set(rows.flatMap(r => Object.keys(r.values)));
+  const keys = [...all].sort((a, b) => (last?.values[b] ?? 0) - (last?.values[a] ?? 0) || a.localeCompare(b));
+  return { keys, rows };
+}

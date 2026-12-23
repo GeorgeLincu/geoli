@@ -13,6 +13,7 @@ import { validateDoc } from '../../lib/invest/validate';
 import type {
   Currency, DividendSchedule, IncomeCalendar, InvestData, PlannedIncome, BondSchedule, ReinvestMarker,
 } from '../../lib/invest/types';
+import { apiFetch } from './api-fetch';
 
 // ─── Helpers ───
 
@@ -503,7 +504,7 @@ async function submitReinvest(ev: SubmitEvent) {
 
 async function loadMailState() {
   try {
-    const res = await fetch('/vault/api/invest/alerts', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    const res = await apiFetch('/vault/api/invest/alerts', { headers: { Accept: 'application/json' }, cache: 'no-store' });
     mailOn = res.ok ? !!((await res.json()) as { settings?: { emailEnabled?: boolean } }).settings?.emailEnabled : null;
   } catch { mailOn = null; }
 }

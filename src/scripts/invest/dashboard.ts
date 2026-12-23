@@ -29,6 +29,7 @@ import { eur, ron, pct, NF1, NF0, axisMoney, el, byId, trendClass, fmtDate, chip
 import { todayIso } from './dom';
 import { displayCurrency, onCurrencyChange } from './currency';
 import { moneyFromEur } from '../../lib/invest/display-currency';
+import { apiFetch } from './api-fetch';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -87,7 +88,7 @@ interface AlertsApi { settings: AlertSettings; ips: IpsLevels | null; history: H
 
 /** George's drawdown levels crossed today (same rules as the Scăderi page and the e-mail alerts). */
 async function drawdownAlerts(summary: MarketSummary, priceDocs: PricesYear[], held: Set<string>, today: string): Promise<DbAlert[]> {
-  const res = await fetch('/vault/api/invest/alerts', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+  const res = await apiFetch('/vault/api/invest/alerts', { headers: { Accept: 'application/json' }, cache: 'no-store' });
   if (!res.ok) return [];
   const info = (await res.json()) as AlertsApi;
   const out: DbAlert[] = [];
@@ -120,7 +121,7 @@ async function drawdownAlerts(summary: MarketSummary, priceDocs: PricesYear[], h
 
 /** One line when the daily cron, prices or e-mails need a look (details on Date și copii → Stare sistem). */
 async function healthAlert(): Promise<DbAlert[]> {
-  const res = await fetch('/vault/api/invest/health', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+  const res = await apiFetch('/vault/api/invest/health', { headers: { Accept: 'application/json' }, cache: 'no-store' });
   if (!res.ok) return [];
   const r = (await res.json()) as Pick<HealthReport, 'level' | 'summary'>;
   if (r.level === 'ok') return [];

@@ -4,9 +4,12 @@ import { toast } from './common';
 import { axisStyle, type ChartTheme } from './charts';
 import { chartIn } from './chart-slot';
 import { loadReportContext, ensureSnapshots, snapshotOf, saveData, type ReportContext } from './report-data';
-import { yearFigures, realOf, benchmarkReturn, yearEnd, type YearFigures } from '../../lib/invest/report';
+import { yearFigures, realOf, benchmarkReturn, yearEnd, allocationByYear, type YearFigures, type AllocationBy } from '../../lib/invest/report';
+import { ASSET_CLASS_LABEL, REGION_LABEL } from '../../lib/invest/labels';
+import type { AssetClass, Region } from '../../lib/invest/types';
 import { isEdited } from '../../lib/invest/snapshots';
 import { eur, signedEur, pct, fmtDate, axisMoney, el, byId, trendClass, row } from './report-ui';
+import { apiFetch } from './api-fetch';
 
 async function main() {
   const state = byId('rpState')!;
@@ -62,12 +65,80 @@ async function main() {
         { name: 'Contribuții nete cumulate', type: 'line', data: cumContrib.map(Math.round), color: t.series[1], symbol: 'circle' },
       ],
     }));
+    renderYearReturns(ctx, asc);
+    renderYearAllocation(ctx);
   } catch (e) {
     state.textContent = `Rapoartele nu au putut fi calculate: ${(e as Error).message}`;
   }
 }
 
 void main();
+
+// ─── Return of every year (TWR vs benchmark) ───
+
+function renderYearReturns(ctx: ReportContext, asc: YearFigures[]) {
+  const card = byId('rpRetCard');
+  if (!card || !asc.length) return;
+  const bench = ctx.data.instruments.find(i => i.id === ctx.data.settings.benchmarkInstrumentId);
+  const bm = asc.map(f => benchmarkReturn(bench, { fx: ctx.fx, prices: ctx.prices }, yearEnd(f.year - 1), f.end)?.ret ?? null);
+  const p100 = (x: number | null) => (x === null ? null : +(x * 100).toFixed(2));
+  card.hidden = false;
+  chartIn(byId('rpRetChart')!, (t: ChartTheme): EChartsCoreOption => ({
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: unknown) => (v === null || v === undefined ? '—' : `${Number(v).toFixed(1).replace('.', ',')}%`) },
+    legend: { top: 0, data: bench ? ['Portofoliu (TWR)', `Referință (${bench.ticker || bench.name})`] : ['Portofoliu (TWR)'] },
+    xAxis: { type: 'category', data: asc.map(f => (f.complete ? String(f.year) : `${f.year}*`)), ...axisStyle(t), splitLine: { show: false } },
+    yAxis: { type: 'value', ...axisStyle(t), axisLabel: { color: t.muted, formatter: '{value}%' } },
+    series: [
+      { name: 'Portofoliu (TWR)', type: 'bar', data: asc.map(f => p100(f.twr)), color: t.series[0] },
+      ...(bench ? [{ name: `Referință (${bench.ticker || bench.name})`, type: 'bar', data: bm.map(p100), color: t.series[1] }] : []),
+    ],
+  }));
+}
+
+// ─── Allocation at every 31 December ───
+
+function renderYearAllocation(ctx: ReportContext) {
+  const card = byId('rpAlCard');
+  const select = byId<HTMLSelectElement>('rpAlBy');
+  if (!card || !select || !ctx.history) return;
+  const inst = new Map(ctx.data.instruments.map(i => [i.id, i]));
+  const acc = new Map(ctx.data.accounts.map(a => [a.id, a]));
+  const label = (by: AllocationBy, k: string) =>
+    by === 'class' ? ASSET_CLASS_LABEL[k as AssetClass] ?? k
+      : by === 'region' ? REGION_LABEL[k as Region] ?? k
+        : by === 'account' ? acc.get(k)?.name ?? k
+          : k.startsWith('cash:') ? `Cash ${k.slice(5)}` : (inst.get(k)?.ticker || inst.get(k)?.name || k);
+  const draw = () => {
+    const by = select.value as AllocationBy;
+    const { keys, rows } = allocationByYear(ctx.history!, ctx.years, by);
+    if (!rows.length) return;
+    card.hidden = false;
+    const years = rows.map(r => (r.complete ? String(r.year) : `${r.year}*`));
+    const share = (r: typeof rows[number], k: string) => (r.totalEur ? (r.values[k] ?? 0) / r.totalEur : 0);
+    chartIn(byId('rpAlChart')!, (t: ChartTheme): EChartsCoreOption => ({
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: unknown) => `${Number(v).toFixed(1).replace('.', ',')}%` },
+      legend: { top: 0, type: 'scroll', data: keys.map(k => label(by, k)) },
+      grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
+      xAxis: { type: 'category', data: years, ...axisStyle(t), splitLine: { show: false } },
+      yAxis: { type: 'value', max: 100, ...axisStyle(t), axisLabel: { color: t.muted, formatter: '{value}%' } },
+      series: keys.map((k, i) => ({
+        name: label(by, k), type: 'bar', stack: 'al', barMaxWidth: 56,
+        data: rows.map(r => +(share(r, k) * 100).toFixed(2)), color: t.series[i % t.series.length],
+      })),
+    }));
+    const table = byId<HTMLTableElement>('rpAlTable')!;
+    const head = el('tr');
+    const th0 = el('th', by === 'class' ? 'Clasă' : by === 'region' ? 'Regiune' : by === 'account' ? 'Cont' : 'Instrument'); th0.scope = 'col';
+    head.append(th0, ...years.map(y => { const th = el('th', y, 'num'); th.scope = 'col'; return th; }));
+    const thead = el('thead'); thead.append(head);
+    const tbody = el('tbody');
+    tbody.append(...keys.map(k => row(label(by, k), rows.map(r => (r.values[k] ? pct(share(r, k)) : '—')), { num: true })));
+    tbody.append(row('Total', rows.map(r => eur(r.totalEur)), { num: true, cls: 'rp-total' }));
+    table.replaceChildren(thead, tbody);
+  };
+  select.addEventListener('change', draw);
+  draw();
+}
 
 // ─── Benchmark picker ───
 
@@ -104,7 +175,7 @@ interface MonthlyInfo {
 }
 
 async function monthlyApi<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/vault/api/invest/monthly${path}`, {
+  const res = await apiFetch(`/vault/api/invest/monthly${path}`, {
     cache: 'no-store', ...init, headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
   });
   const body = await res.json().catch(() => ({})) as T & { error?: string; problems?: string[] };

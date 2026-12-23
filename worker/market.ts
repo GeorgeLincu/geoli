@@ -14,6 +14,7 @@ import { error, json } from './http';
 import { INVEST_PREFIX, getJson, putJson } from './store';
 import type { InvestData } from '../src/lib/invest/types';
 import { planPriceFetch } from '../src/lib/invest/price-jobs';
+import { yearRange } from '../src/lib/invest/rate-limit';
 import {
   MARKET_VERSION, BNR_DAILY_URL, bnrYearUrl, parseBnrXml, mergeFxDays, latestFx, emptyStatus,
   parsePriceSource, yahooChartUrl, parseYahooChart, yahooSearchUrl, parseYahooSearch, sourceFromYahooSymbol, rankCandidates, LOOKUP_QUERY,
@@ -175,6 +176,16 @@ export async function handleMarketApi(request: Request, env: Env, sub: string): 
   const method = request.method;
 
   if (sub === '' && method === 'GET') return summary(env);
+
+  // All years of rates and prices in one request (each year file separately cost 2 requests of the rate limit)
+  if (sub === 'years' && method === 'GET') {
+    const u = new URL(request.url);
+    const years = yearRange(Number(u.searchParams.get('from')), Number(u.searchParams.get('to')));
+    if (!years.length) return error(400, 'from/to: years, at most 40');
+    const [fx, prices] = await Promise.all([loadYears<FxYear>(env, FX_KEY, years), loadYears<PricesYear>(env, PRICES_KEY, years)]);
+    const sorted = <T extends { year: number }>(m: Map<number, T>) => [...m.values()].sort((a, b) => a.year - b.year);
+    return json({ fx: sorted(fx), prices: sorted(prices) });
+  }
 
   const m = /^(fx|prices)\/(\d{4})$/.exec(sub);
   if (m && method === 'GET') {
