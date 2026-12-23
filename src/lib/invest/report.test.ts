@@ -5,6 +5,7 @@ import { manualPrices } from './prices';
 import {
   portfolioFlows, cashTrackedAccounts, portfolioAt, buildHistory, yearFigures, reportYears, waterfall, waterfallBars,
   monthEnds, ipsCompliance, driftOf, accountValues, fiProgress, ipsVersionOn, netWorthComposition,
+  allocationByYear,
 } from './report';
 import { netWorthAt } from './networth';
 import { buildSnapshot, applySnapshotEdit, missingSnapshotYears, snapshotOverrides, snapshotPortfolio } from './snapshots';
@@ -230,5 +231,33 @@ describe('net worth composition (dashboard)', () => {
     expect(c.parts.other).toBeCloseTo(5000, 6);
     expect(c.parts.debts).toBeCloseTo(-3000, 6);
     expect(c.netEur).toBeCloseTo(netWorthAt(d, src(), '2025-12-31').netEur, 6);
+  });
+});
+
+describe('allocationByYear', () => {
+  // Invented holdings only.
+  const hold = (accountId: string, assetClass: 'equity' | 'bond', region: 'global' | 'europe', valueEur: number | null, instrumentId?: string) =>
+    ({ key: `${accountId}${instrumentId}`, kind: 'position' as const, accountId, instrumentId, assetClass, region, currency: 'EUR' as const, basis: 'market' as const, value: valueEur ?? 0, valueEur, valueRon: null });
+  const pt = (date: string, holdings: ReturnType<typeof hold>[]) => ({ date, eur: 0, ron: 0, byClass: {}, holdings, missingFx: [], atCost: 0 });
+  const history = {
+    to: '2026-06-15',
+    points: [
+      pt('2024-12-31', [hold('a', 'equity', 'global', 800, 'x'), hold('a', 'bond', 'europe', 200, 'y')]),
+      pt('2025-12-31', [hold('a', 'equity', 'global', 900, 'x'), hold('b', 'bond', 'europe', 300, 'y'), hold('b', 'equity', 'global', null, 'z')]),
+      pt('2026-05-31', [hold('a', 'equity', 'global', 1), hold('a', 'bond', 'europe', 1)]),
+      pt('2026-06-15', [hold('a', 'equity', 'global', 500, 'x'), hold('b', 'bond', 'europe', 1500, 'y')]),
+    ],
+  };
+  it('takes 31 December of finished years and the latest point of the current one', () => {
+    const r = allocationByYear(history, [2026, 2024, 2025], 'class');
+    expect(r.rows.map(x => [x.year, x.date, x.complete, x.totalEur])).toEqual([
+      [2024, '2024-12-31', true, 1000], [2025, '2025-12-31', true, 1200], [2026, '2026-06-15', false, 2000],
+    ]);
+    expect(r.keys).toEqual(['bond', 'equity']); // ordered by the latest year
+    expect(r.rows[0].values).toEqual({ equity: 800, bond: 200 });
+  });
+  it('groups by account and instrument; years without a point are skipped', () => {
+    expect(allocationByYear(history, [2025], 'account').rows[0].values).toEqual({ a: 900, b: 300 });
+    expect(allocationByYear(history, [2023, 2024], 'instrument').rows.map(x => x.year)).toEqual([2024]);
   });
 });

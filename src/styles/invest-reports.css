@@ -32,6 +32,7 @@
 .is-down { color: var(--err-text); }
 
 .rp-table-wrap { overflow-x: auto; }
+.rp-al-by { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--text-muted); }
 .rp-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .rp-table th, .rp-table td { padding: 0.45rem 0.5rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
 .rp-table thead th { font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); font-weight: 500; white-space: nowrap; }

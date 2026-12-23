@@ -2,6 +2,7 @@
 // (`GET /vault/api/invest/market/lookup`) and fills „Sursă preț” with the chosen one.
 import { h } from './dom';
 import { EXCHANGES, parsePriceSource, type SourceCandidate } from '../../lib/invest/market';
+import { apiFetch } from './api-fetch';
 
 const NF = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 4 });
 const fmtDay = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
@@ -23,7 +24,7 @@ export function initSourceLookup(form: HTMLFormElement) {
     show(h('li', { class: 'pf-lookup__msg' }, 'Caut…'));
     try {
       const qs = new URLSearchParams({ isin, ticker, currency });
-      const res = await fetch(`/vault/api/invest/market/lookup?${qs}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      const res = await apiFetch(`/vault/api/invest/market/lookup?${qs}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
       const body = await res.json().catch(() => null) as { candidates?: SourceCandidate[]; error?: string } | null;
       if (!res.ok) throw new Error(body?.error || `HTTP ${res.status}`);
       const cands = body?.candidates ?? [];
