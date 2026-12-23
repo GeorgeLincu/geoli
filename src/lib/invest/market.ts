@@ -183,17 +183,94 @@ export const EXCHANGES: Record<string, { label: string; suffix: string }> = {
 
 export interface ParsedSource { exchange: string; ticker: string; symbol: string }
 
+/**
+ * Other names for the exchanges above, as brokers write them (Interactive Brokers: AEB, IBIS2, LSEETF, SBF…),
+ * so „AEB:EMIM” works like „ams:EMIM”. Lower case, letters and digits only.
+ */
+export const EXCHANGE_ALIASES: Record<string, string> = {
+  aeb: 'ams', euronextamsterdam: 'ams', amsterdam: 'ams', as: 'ams',
+  ibis: 'xetra', ibis2: 'xetra', ger: 'xetra', xet: 'xetra', de: 'xetra', gettex: 'xetra',
+  lseetf: 'lse', lon: 'lse', l: 'lse',
+  nasdaq: 'us', nyse: 'us', arca: 'us', bats: 'us', island: 'us', amex: 'us', nms: 'us', nyq: 'us', pcx: 'us', smart: 'us',
+  sbf: 'par', epa: 'par', pa: 'par',
+  bvme: 'mil', bvmeetf: 'mil', mi: 'mil',
+  ebs: 'swx', six: 'swx', sw: 'swx', vtx: 'swx',
+  bvbro: 'bvb', ro: 'bvb',
+};
+
+export const normalizeExchange = (raw: string) => {
+  const k = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return EXCHANGES[k] ? k : EXCHANGE_ALIASES[k] ?? k;
+};
+
 const TICKER = /^[A-Z0-9][A-Z0-9.\-^=]{0,19}$/;
 
 export function parsePriceSource(src: string | undefined): ParsedSource | null {
   if (!src) return null;
-  const m = /^([a-z]+):(.+)$/.exec(src.trim());
+  const m = /^([A-Za-z0-9.]+):(.+)$/.exec(src.trim());
   if (!m) return null;
-  const exchange = m[1];
+  const exchange = normalizeExchange(m[1]);
   const ticker = m[2].trim().toUpperCase();
   const ex = EXCHANGES[exchange];
   if (!ex || !TICKER.test(ticker)) return null;
   return { exchange, ticker, symbol: ticker + ex.suffix };
+}
+
+// ───────────── „Găsește bursa”: Yahoo search → working price sources ─────────────
+
+export const yahooSearchUrl = (q: string) =>
+  `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=12&newsCount=0&listsCount=0`;
+
+/** Ticker or ISIN typed in the instrument form (public identifiers only). */
+export const LOOKUP_QUERY = /^[A-Za-z0-9.\-]{1,20}$/;
+
+export interface YahooQuote { symbol: string; name: string; exchange: string; exchDisp: string; type: string }
+
+export function parseYahooSearch(body: unknown): YahooQuote[] {
+  const quotes = (body as { quotes?: unknown[] } | null)?.quotes;
+  if (!Array.isArray(quotes)) return [];
+  const out: YahooQuote[] = [];
+  for (const q of quotes as Record<string, unknown>[]) {
+    const symbol = typeof q.symbol === 'string' ? q.symbol.toUpperCase() : '';
+    const type = typeof q.quoteType === 'string' ? q.quoteType : '';
+    if (!symbol || !TICKER.test(symbol) || (type !== 'ETF' && type !== 'EQUITY')) continue;
+    out.push({
+      symbol, type,
+      name: String(q.longname ?? q.shortname ?? '').slice(0, 120),
+      exchange: String(q.exchange ?? ''), exchDisp: String(q.exchDisp ?? q.exchange ?? '').slice(0, 60),
+    });
+  }
+  return out;
+}
+
+const SUFFIX_TO_EXCHANGE = Object.fromEntries(Object.entries(EXCHANGES).filter(([, v]) => v.suffix).map(([k, v]) => [v.suffix, k]));
+const US_EXCHANGES = new Set(['NMS', 'NYQ', 'NGM', 'NCM', 'PCX', 'ASE', 'BTS', 'NAS', 'NYS']);
+
+/** „EMIM.AS” → „ams:EMIM”; „NVDA” (US listing) → „us:NVDA”; anything else → „yahoo:<symbol>”. */
+export function sourceFromYahooSymbol(symbol: string, exchange = ''): string {
+  const dot = symbol.lastIndexOf('.');
+  if (dot > 0) {
+    const ex = SUFFIX_TO_EXCHANGE[symbol.slice(dot)];
+    if (ex) return `${ex}:${symbol.slice(0, dot)}`;
+    return `yahoo:${symbol}`;
+  }
+  return US_EXCHANGES.has(exchange) || !exchange ? `us:${symbol}` : `yahoo:${symbol}`;
+}
+
+export interface SourceCandidate {
+  source: string; symbol: string; name: string; place: string;
+  ok: boolean; currency?: string; lastDate?: string; lastClose?: number; message?: string;
+}
+
+/**
+ * Working ones first; then listings of exactly the ticker typed (a search for NVDA also returns NVDL, NVDY…);
+ * then those quoted in the instrument's currency; then the order Yahoo gave.
+ */
+export function rankCandidates(cands: readonly SourceCandidate[], currency?: string, ticker?: string): SourceCandidate[] {
+  const t = ticker?.trim().toUpperCase();
+  const base = (s: string) => { const d = s.lastIndexOf('.'); return d > 0 ? s.slice(0, d) : s; };
+  const score = (c: SourceCandidate) => (c.ok ? 0 : 8) + (t && base(c.symbol) !== t ? 4 : 0) + (currency && c.currency !== currency ? 1 : 0);
+  return cands.map((c, i) => ({ c, i })).sort((a, b) => score(a.c) - score(b.c) || a.i - b.i).map(x => x.c);
 }
 
 export const yahooChartUrl = (symbol: string, period1: number, period2: number, host = 'query1') =>

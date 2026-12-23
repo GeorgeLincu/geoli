@@ -175,13 +175,13 @@ export function buildHealth(inp: HealthInput): HealthReport {
       id: i.id, name: i.name, symbol: src?.symbol ?? null, held: (held.get(i.id) ?? 0) > 1e-9,
       lastDate, checkedAt: st?.checkedAt ?? null,
     };
-    if (!src) {
-      if (i.priceSource) return { ...base, kind: 'invalid', message: `Sursă de preț invalidă: „${i.priceSource}”` };
+    if (!src || isGovBond(i as Instrument)) {
       if (isGovBond(i as Instrument)) {
         return i.faceValue !== undefined
           ? { ...base, kind: 'face', message: 'Titlu de stat: evaluat la valoarea nominală' }
           : { ...base, kind: 'manual', message: 'Titlu de stat fără valoare nominală: evaluat la cost' };
       }
+      if (i.priceSource) return { ...base, kind: 'invalid', message: `Sursă de preț invalidă: „${i.priceSource}”` };
       return { ...base, kind: 'manual', message: 'Fără sursă automată (preț manual)' };
     }
     if (!st) return { ...base, kind: 'pending', message: 'Încă neverificat: se ia la următoarea actualizare' };

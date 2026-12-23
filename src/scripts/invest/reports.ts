@@ -20,7 +20,7 @@ async function main() {
     }
     try {
       const made = await ensureSnapshots(ctx);
-      if (made.length) toast(`Instantaneu de 31 decembrie salvat pentru ${made.join(', ')}.`);
+      if (made.length) toast(`Instantaneu de 31 decembrie salvat sau recalculat pentru ${made.join(', ')}.`);
     } catch (e) {
       toast(`Instantaneele nu au putut fi salvate: ${(e as Error).message}`, 'err');
     }

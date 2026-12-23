@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computeLedger } from './ledger';
 import { manualFx } from './fx';
 import { manualPrices } from './prices';
-import { valuePortfolio, computeDrift, matchTarget, rebalanceWithContribution, bondLadder, allocationTree, exposureBy, type Holding } from './portfolio';
+import { valuePortfolio, computeDrift, matchTarget, rebalanceWithContribution, bondLadder, allocationTree, exposureBy, unrealizedByAccount, type Holding } from './portfolio';
 import { transactionsCsv } from './csv';
 import { emptyData, type InvestData, type TargetAllocation } from './types';
 import { validateDoc } from './validate';
@@ -174,5 +174,26 @@ describe('exposureBy', () => {
   });
   it('empty input gives no rows', () => {
     expect(exposureBy([], 'region')).toEqual([]);
+  });
+});
+
+describe('unrealizedByAccount', () => {
+  const base = { assetClass: 'equity' as const, region: 'global' as const };
+  const hs: Holding[] = [
+    { ...base, key: 'a', kind: 'position', accountId: 'ib', instrumentId: 'x', currency: 'USD', basis: 'market', value: 200, cost: 150, unrealized: 50, valueEur: 180, valueRon: 900 },
+    { ...base, key: 'b', kind: 'position', accountId: 'ib', instrumentId: 'y', currency: 'EUR', basis: 'cost', value: 100, cost: 100, unrealized: 0, valueEur: 100, valueRon: 500 },
+    { ...base, key: 'c', kind: 'position', accountId: 'tv', instrumentId: 'z', currency: 'RON', basis: 'market', value: 500, cost: 600, unrealized: -100, valueEur: 100, valueRon: 500 },
+    { ...base, key: 'd', kind: 'cash', accountId: 'tv', currency: 'RON', basis: 'cash', value: 50, valueEur: 10, valueRon: 50, assetClass: 'cash' },
+    { ...base, key: 'e', kind: 'position', accountId: 'tv', instrumentId: 'w', currency: 'GBP', basis: 'market', value: 10, cost: 5, unrealized: 5, valueEur: null, valueRon: null },
+  ];
+  it('sums value, cost and gain per account in EUR at the holding rate; counts positions at cost', () => {
+    const r = unrealizedByAccount(hs);
+    expect(r.map(x => x.accountId)).toEqual(['ib', 'tv']);
+    expect(r[0]).toMatchObject({ valueEur: 280, atCost: 1 });
+    expect(r[0].costEur).toBeCloseTo(135);
+    expect(r[0].unrealizedEur).toBeCloseTo(45);
+    expect(r[1]).toMatchObject({ valueEur: 110, atCost: 0 });
+    expect(r[1].unrealizedEur).toBeCloseTo(-20);
+    expect(r[1].costEur).toBeCloseTo(120);
   });
 });

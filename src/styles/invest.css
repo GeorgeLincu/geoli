@@ -245,3 +245,10 @@
   }
   .inv-discreet .inv-main .inv-chart { pointer-events: none; }
 }
+
+/* „Găsește bursa” in the instrument form */
+.pf-lookup { grid-column: 1 / -1; display: grid; gap: .4rem; }
+.pf-lookup__hint { margin: 0; }
+.pf-lookup__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.pf-lookup__item { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .5rem .75rem; border: 1px solid var(--border); border-radius: 8px; }
+.pf-lookup__msg { color: var(--text-muted); }

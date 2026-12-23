@@ -11,6 +11,7 @@
 // (first of INVEST_EMAILS, which must be a verified Email Routing destination of the send_email binding).
 import { EmailMessage } from 'cloudflare:email';
 import type { Env } from './index';
+import { autoPriceable } from '../src/lib/invest/price-jobs';
 import { emailList } from './auth';
 import { error, json, respond } from './http';
 import { INVEST_PREFIX as P, getJson, putJson } from './store';
@@ -122,7 +123,7 @@ async function fetchHistory(env: Env, index: HistoryIndex, inst: { id: string; p
 function needsHistory(data: InvestData | null, index: HistoryIndex) {
   return (data?.instruments ?? []).filter(i => {
     const src = parsePriceSource(i.priceSource);
-    if (!src) return false;
+    if (!src || !autoPriceable(i)) return false;
     const e = index.instruments[i.id];
     return !e || !e.ok || e.symbol !== src.symbol;
   });

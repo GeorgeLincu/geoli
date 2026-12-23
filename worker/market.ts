@@ -13,9 +13,11 @@ import type { Env } from './index';
 import { error, json } from './http';
 import { INVEST_PREFIX, getJson, putJson } from './store';
 import type { InvestData } from '../src/lib/invest/types';
+import { planPriceFetch } from '../src/lib/invest/price-jobs';
 import {
   MARKET_VERSION, BNR_DAILY_URL, bnrYearUrl, parseBnrXml, mergeFxDays, latestFx, emptyStatus,
-  parsePriceSource, yahooChartUrl, parseYahooChart, mergePrices, setManualPrice, latestPrice, emptyPricesYear,
+  parsePriceSource, yahooChartUrl, parseYahooChart, yahooSearchUrl, parseYahooSearch, sourceFromYahooSymbol, rankCandidates, LOOKUP_QUERY,
+  type SourceCandidate, mergePrices, setManualPrice, latestPrice, emptyPricesYear,
   isStale, fxYearsNeeded, validateOverride, isIsoDate,
   type FxYear, type PricesYear, type MarketStatus, type OverrideInput,
 } from '../src/lib/invest/market';
@@ -118,15 +120,10 @@ export async function runMarketUpdate(env: Env, trigger: 'cron' | 'manual'): Pro
     if (!f || t.date < f) firstTx.set(t.instrumentId, t.date);
   }
   // History older than last year is loaded lazily, only for instruments that need it.
-  const fetchable = instruments.filter(i => parsePriceSource(i.priceSource)).slice(0, MAX_INSTRUMENTS);
-  for (const inst of instruments) {
-    if (!parsePriceSource(inst.priceSource)) {
-      status.instruments[inst.id] = { ok: false, message: inst.priceSource ? 'Sursă de preț invalidă' : 'Fără sursă automată (preț manual)', checkedAt: now };
-    }
-  }
-  for (const inst of instruments.filter(i => parsePriceSource(i.priceSource)).slice(MAX_INSTRUMENTS)) {
-    status.instruments[inst.id] = { ok: false, message: `Peste limita de ${MAX_INSTRUMENTS} instrumente pe rulare`, checkedAt: now };
-  }
+  // Government bonds (face value), instruments no longer held and invalid sources are skipped; held ones go first.
+  const plan = planPriceFetch(instruments, transactions, data?.settings?.benchmarkInstrumentId, MAX_INSTRUMENTS);
+  const fetchable = plan.fetch;
+  for (const s of plan.skipped) status.instruments[s.id] = { ok: s.ok, message: s.message, checkedAt: now };
 
   const period2 = Math.floor(Date.now() / 1000);
   for (const inst of fetchable) {
@@ -201,6 +198,8 @@ export async function handleMarketApi(request: Request, env: Env, sub: string): 
     return json({ ok: true, status: r.status, fxYearsWritten: r.fxYearsWritten, priceYearsWritten: r.priceYearsWritten });
   }
 
+  if (sub === 'lookup' && method === 'GET') return lookup(new URL(request.url));
+
   if (sub === 'override' && method === 'POST') {
     if (!(request.headers.get('Content-Type') || '').includes('application/json')) return error(415, 'JSON expected');
     const text = await request.text();
@@ -230,6 +229,44 @@ export async function handleMarketApi(request: Request, env: Env, sub: string): 
   }
 
   return error(404, 'Not found');
+}
+
+/**
+ * „Găsește bursa”: searches Yahoo for the ISIN and/or ticker, then checks each listing really returns recent prices.
+ * Only public identifiers leave the Worker. Budget: 2 searches + up to 6 chart requests.
+ */
+async function lookup(url: URL) {
+  const qs = [url.searchParams.get('isin'), url.searchParams.get('ticker')]
+    .map(q => (q ?? '').trim()).filter(q => LOOKUP_QUERY.test(q));
+  if (!qs.length) return error(400, 'Scrie tickerul sau ISIN-ul instrumentului.');
+  const currency = (url.searchParams.get('currency') ?? '').toUpperCase().slice(0, 3) || undefined;
+  const seen = new Map<string, { name: string; place: string; exchange: string }>();
+  for (const q of [...new Set(qs)]) {
+    try {
+      const res = await fetchWithTimeout(yahooSearchUrl(q), 'application/json');
+      if (!res.ok) continue;
+      for (const r of parseYahooSearch(await res.json().catch(() => null))) {
+        if (!seen.has(r.symbol)) seen.set(r.symbol, { name: r.name, place: r.exchDisp, exchange: r.exchange });
+      }
+    } catch { /* try the other query */ }
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const list = [...seen.entries()].slice(0, 6);
+  const cands: SourceCandidate[] = await Promise.all(list.map(async ([symbol, m]) => {
+    const source = sourceFromYahooSymbol(symbol, m.exchange);
+    const base = { source, symbol, name: m.name, place: m.place };
+    if (!parsePriceSource(source)) return { ...base, ok: false, message: 'Simbol nerecunoscut' };
+    try {
+      const res = await fetchWithTimeout(yahooChartUrl(symbol, now - 14 * 86_400, now), 'application/json');
+      const s = parseYahooChart(await res.json().catch(() => null));
+      const last = s.points.at(-1);
+      if (!last) return { ...base, ok: false, currency: s.currency, message: 'Fără prețuri recente' };
+      return { ...base, ok: true, currency: s.currency, lastDate: last.date, lastClose: last.close };
+    } catch (e) {
+      return { ...base, ok: false, message: errMsg(e) };
+    }
+  }));
+  return json({ candidates: rankCandidates(cands, currency, url.searchParams.get('ticker') ?? undefined) });
 }
 
 /** What the dashboard needs: latest BNR rates, the latest price per instrument with a staleness flag, run status. */

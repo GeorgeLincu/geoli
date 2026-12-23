@@ -407,7 +407,7 @@ async function main() {
     ctx = await loadReportContext();
     try {
       const made = await ensureSnapshots(ctx);
-      if (made.length) toast(`Instantaneu salvat pentru ${made.join(', ')}.`);
+      if (made.length) toast(`Instantaneu salvat sau recalculat pentru ${made.join(', ')}.`);
     } catch (e) {
       toast(`Instantaneul de 31 decembrie nu a putut fi salvat: ${(e as Error).message}`, 'err');
     }

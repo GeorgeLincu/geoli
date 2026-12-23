@@ -45,6 +45,14 @@ export function snapshotOverrides(snaps: readonly YearSnapshot[]): Map<string, n
   return m;
 }
 
+/**
+ * True when the stored computed values no longer match a fresh calculation (transactions or prices were
+ * changed or deleted since): the snapshot is then recalculated. George's own corrections are kept either way.
+ */
+export function computedChanged(s: YearSnapshot, p: Pick<PortfolioPoint, 'eur'>, nw: Pick<NetWorthAt, 'netEur'>, tolerance = 1): boolean {
+  return Math.abs(s.computed.portfolioEur - p.eur) > tolerance || Math.abs(s.computed.netWorthEur - nw.netEur) > tolerance;
+}
+
 /** Closed years (before `today`'s year) with activity and no snapshot yet. */
 export function missingSnapshotYears(years: readonly number[], snaps: readonly YearSnapshot[], today: string): number[] {
   const have = new Set(snaps.map(s => s.year));
