@@ -4,6 +4,8 @@
 import type { EChartsCoreOption } from 'echarts/core';
 import { loadDoc, saveDoc, loadMarket, setManualPrice, type Loaded } from './api';
 import { mountChart, axisStyle, type ChartTheme } from './charts';
+import { initSourceLookup } from './source-lookup';
+import { parsePriceSource } from '../../lib/invest/market';
 import { toast } from './common';
 import { h, todayIso, fmtDate, type Child } from './dom';
 import { validateDoc } from '../../lib/invest/validate';
@@ -16,7 +18,7 @@ import { manualFx, chainFx, type FxSource } from '../../lib/invest/fx';
 import { manualPrices, chainPrices, type PriceSource } from '../../lib/invest/prices';
 import { bnrFx, storePrices, manualPriceRows, marketYears } from '../../lib/invest/market-sources';
 import { latestFx, type FxYear, type PricesYear } from '../../lib/invest/market';
-import { valuePortfolio, allocationTree, computeDrift, rebalanceWithContribution, bondLadder, exposureBy, type Valuation, type Holding } from '../../lib/invest/portfolio';
+import { valuePortfolio, allocationTree, computeDrift, rebalanceWithContribution, bondLadder, exposureBy, unrealizedByAccount, type Valuation, type Holding } from '../../lib/invest/portfolio';
 import { parseRoBondTicker, isGovBond, bondCashflows, flowsByYear, setTransactionsCurrency, pastCoupons } from '../../lib/invest/gov-bonds';
 import { gainsByYear } from '../../lib/invest/gains';
 import { fullRebalance } from '../../lib/invest/rebalance';
@@ -239,6 +241,15 @@ function renderSummary() {
   set('unreal', unrealShown === null ? '—' : money0(unrealShown, cur === 'EUR' ? '€' : 'lei'), signClass(unrealShown));
   const unrealDt = $('[data-sum="unreal"]').previousElementSibling;
   if (unrealDt) unrealDt.textContent = `Câștig nerealizat — încă nevândut (${cur})`;
+  const eurRon = fx.rate('EUR', asOf)?.ron;
+  const shown = (eur: number) => { const v = fromEur(eur, cur, eurRon); return v === null ? '—' : money0(v, cur === 'EUR' ? '€' : 'lei'); };
+  const accRows = unrealizedByAccount(valuation.holdings).map(r => h('tr', {},
+    td(accName(r.accountId)), num(shown(r.valueEur)), num(r.costEur ? shown(r.costEur) : '—'),
+    num(r.costEur ? shown(r.unrealizedEur) : '—', r.costEur ? signClass(r.unrealizedEur) : ''),
+    num(r.costEur ? pct(r.unrealizedEur / r.costEur) : '—', signClass(r.unrealizedEur)),
+    td(r.atCost ? `${r.atCost} fără preț` : ''),
+  ));
+  table($('#accountUnrealTable'), ['Cont', ['Valoare', 'num'], ['Cost poziții', 'num'], ['Câștig nerealizat', 'num'], ['%', 'num'], ''], accRows, 'Niciun cont cu poziții.');
   const y = yearTotals(ledger, Number(asOf.slice(0, 4)));
   set('real', money0(y.netGainRon, 'lei'), signClass(y.netGainRon));
   const all = yearTotals(computeLedger(data, fx), null);
@@ -249,14 +260,13 @@ function renderSummary() {
   if (valuation.missingFx.length) msgs.push(`Lipsesc cursuri valutare pentru: ${valuation.missingFx.join(', ')} (la ${fmtDate(asOf)} sau înainte). Cursurile BNR se iau automat în zilele lucrătoare (sau apasă „Actualizează acum” în Panou); altfel adaugă-le în „Cursuri & prețuri”. Până atunci acele valori nu intră în total.`);
   const noPriceList = valuation.holdings.filter(x => x.basis === 'cost');
   const noPrice = noPriceList.length;
-  if (noPrice) msgs.push(`Fără preț: ${noPriceList.map(x => {
+  if (noPrice) msgs.push(`${noPrice === 1 ? 'O poziție nu are' : `${noPrice} poziții nu au`} preț, deci ${noPrice === 1 ? 'e evaluată' : 'sunt evaluate'} la cost și câștigul nerealizat apare 0: ${noPriceList.map(x => {
     const i = instById(x.instrumentId);
-    const why = !i ? '' : isGovBond(i) ? ' — titlu de stat: completează valoarea nominală în „Titluri de stat”' : !i.priceSource ? ' — fără sursă de preț' : ' — sursa nu a dat încă un preț (vezi Panou → Prețuri și cursuri)';
-    return `${i ? (i.ticker ? `${i.ticker} · ${i.name}` : i.name) : '?'}${why}`;
+    const why = !i ? '' : isGovBond(i) ? ' — titlu de stat: completează valoarea nominală în „Titluri de stat”' : !i.priceSource ? ' — fără sursă de preț: deschide instrumentul și apasă „Găsește bursa”' : !parsePriceSource(i.priceSource) ? ` — sursa „${i.priceSource}” nu e validă: deschide instrumentul și apasă „Găsește bursa”` : ' — sursa nu a dat încă un preț: apasă „Actualizează acum” în Panou sau „Găsește bursa” la instrument';
+    return `${i ? (i.ticker ? `${i.ticker} · ${i.name}` : i.name) : '?'} (${accName(x.accountId)})${why}`;
   }).join('; ')}.`);
   const wrongClass = data.instruments.filter(i => parseRoBondTicker(i.ticker) && i.assetClass !== 'gov_bond');
   if (wrongClass.length) msgs.push(`${wrongClass.map(i => i.ticker).join(', ')} ${wrongClass.length === 1 ? 'arată ca titlu de stat dar are' : 'arată ca titluri de stat dar au'} altă clasă (de ex. Acțiuni), deci intră greșit la alocare și la taxe. Rezolvi din tab-ul „Titluri de stat”.`);
-  if (noPrice) msgs.push(`${noPrice} ${noPrice === 1 ? 'poziție nu are' : 'poziții nu au'} preț, deci ${noPrice === 1 ? 'este evaluată la cost și câștigul ei nerealizat apare' : 'sunt evaluate la cost și câștigul lor nerealizat apare'} 0. Pune „Sursă preț” la instrument (ex. bvb:TICKER pentru BVB, xetra:VWCE) și apasă „Actualizează acum” în Panou, sau adaugă un preț manual în „Cursuri & prețuri”.`);
   const txWarn = new Map<string, number>();
   for (const w of ledger.warnings) txWarn.set(w.message, (txWarn.get(w.message) ?? 0) + 1);
   for (const [m, c] of [...txWarn].slice(0, 6)) msgs.push(c > 1 ? `${m} (${c} tranzacții)` : m);
@@ -1351,6 +1361,7 @@ function wire() {
 
   $('#accountForm').addEventListener('submit', e => submitAccount(e as SubmitEvent));
   $('#instrumentForm').addEventListener('submit', e => submitInstrument(e as SubmitEvent));
+  initSourceLookup($<HTMLFormElement>('#instrumentForm'));
   $('#fxForm').addEventListener('submit', e => submitFx(e as SubmitEvent));
   $('#priceForm').addEventListener('submit', e => submitPrice(e as SubmitEvent));
   $('#pensionForm').addEventListener('submit', e => submitPension(e as SubmitEvent));

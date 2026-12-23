@@ -7,7 +7,7 @@ import { bnrFx, storePrices } from '../../lib/invest/market-sources';
 import { netWorthAt, firstNetWorthDate } from '../../lib/invest/networth';
 import { activeIpsRules } from '../../lib/invest/ips-checks';
 import { buildHistory, portfolioAt, reportYears, yearEnd, type History } from '../../lib/invest/report';
-import { buildSnapshot, missingSnapshotYears, snapshotOverrides } from '../../lib/invest/snapshots';
+import { buildSnapshot, missingSnapshotYears, snapshotOverrides, computedChanged } from '../../lib/invest/snapshots';
 import type { InvestData, IpsDoc, TaxRules, YearSnapshot } from '../../lib/invest/types';
 import type { FxYear } from '../../lib/invest/market';
 
@@ -96,6 +96,16 @@ export async function storeSnapshot(ctx: ReportContext, doc: YearSnapshot): Prom
 export async function ensureSnapshots(ctx: ReportContext): Promise<number[]> {
   const missing = missingSnapshotYears(ctx.years, ctx.snaps.snapshots, ctx.today);
   for (const y of missing) await saveComputedSnapshot(ctx, y);
-  if (missing.length) rebuildHistory(ctx);
-  return missing;
+  // Existing snapshots whose computed values are out of date (transactions changed or deleted since): recalculate
+  const stale: number[] = [];
+  for (const s of ctx.snaps.snapshots) {
+    if (missing.includes(s.year)) continue;
+    const date = yearEnd(s.year);
+    const p = portfolioAt(ctx.data, { fx: ctx.fx, prices: ctx.prices }, date);
+    const nw = netWorthAt(ctx.data, { fx: ctx.fx, prices: ctx.prices, emergencyAccountIds: ctx.emergencyAccountIds }, date);
+    if (computedChanged(s, p, nw)) stale.push(s.year);
+  }
+  for (const y of stale) await saveComputedSnapshot(ctx, y);
+  if (missing.length || stale.length) rebuildHistory(ctx);
+  return [...missing, ...stale];
 }

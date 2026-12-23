@@ -95,7 +95,8 @@ describe('price sources', () => {
   });
 
   it('rejects manual, unknown and unsafe values', () => {
-    for (const s of [undefined, '', 'manual', 'VWCE', 'nyse:AAPL', 'xetra:', 'us:AA PL', 'us:../x', 'us:A?B=1']) {
+    expect(parsePriceSource('nyse:AAPL')?.symbol).toBe('AAPL');
+    for (const s of [undefined, '', 'manual', 'VWCE', 'foo:AAPL', 'xetra:', 'us:AA PL', 'us:../x', 'us:A?B=1']) {
       expect(parsePriceSource(s)).toBeNull();
     }
   });

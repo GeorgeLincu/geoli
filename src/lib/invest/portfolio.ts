@@ -281,3 +281,38 @@ export function exposureBy(holdings: readonly Pick<Holding, 'currency' | 'region
     .map(([key, valueEur]) => ({ key, valueEur, share: total ? valueEur / total : 0 }))
     .sort((a, b) => b.valueEur - a.valueEur || a.key.localeCompare(b.key));
 }
+
+export interface AccountUnrealized {
+  accountId: string;
+  /** Everything in the account today (positions, cash, pension value), EUR */
+  valueEur: number;
+  /** Cost of the positions valued at market / face value, EUR at today's rate */
+  costEur: number;
+  /** Unrealized gain of those positions, EUR at today's rate */
+  unrealizedEur: number;
+  /** Positions without a price (valued at cost, so their gain shows as 0) */
+  atCost: number;
+}
+
+/**
+ * Unrealized gain per account. A position's gain is in its own currency; it is turned into EUR with the same
+ * rate as its value (valueEur / value), i.e. today's BNR rate. Holdings without an EUR value are left out.
+ */
+export function unrealizedByAccount(holdings: readonly Holding[]): AccountUnrealized[] {
+  const m = new Map<string, AccountUnrealized>();
+  for (const x of holdings) {
+    if (x.valueEur === null) continue;
+    const r = m.get(x.accountId) ?? { accountId: x.accountId, valueEur: 0, costEur: 0, unrealizedEur: 0, atCost: 0 };
+    r.valueEur += x.valueEur;
+    if (x.kind === 'position') {
+      if (x.basis === 'cost') r.atCost++;
+      else if (x.unrealized !== undefined && x.cost !== undefined && x.value !== 0) {
+        const rate = x.valueEur / x.value;
+        r.costEur += x.cost * rate;
+        r.unrealizedEur += x.unrealized * rate;
+      }
+    }
+    m.set(x.accountId, r);
+  }
+  return [...m.values()].sort((a, b) => b.valueEur - a.valueEur);
+}
